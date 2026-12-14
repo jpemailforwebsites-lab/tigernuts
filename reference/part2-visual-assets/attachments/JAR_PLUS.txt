@@ -1,0 +1,232 @@
+JAR_PLUS: optional extra readings on the Jar test (lasa11)
+Research spec only. No code changed. Source read: /workspace/farm-merge/lasa11-latest-src/src
+(paths below are src-relative, path:line). Builds on JAR_FIX.txt (Fix A, B, C).
+Written 2026-11-02 (America/Los_Angeles). DESIGN = app choice, not a cited fact.
+NOT FOUND = searched, no qualifying extension/USDA source found, so no number is given.
+
+=====================================================================
+1. FIELDS (all optional, shown after "Save layers" on the jar Read step)
+=====================================================================
+Method fields (required when any reading below is entered):
+  M1 ratio          enum: "1:1 vol cup" | "jar slurry". NRCS 1:1 method = 29.5 mL soil + 29.5 mL
+                    water, by volume [S1][S2]. The CSU jar
+                    is 1/4 jar soil, water to 3/4, so about 1:2 by volume, plus 1 tsp dishwasher
+                    detergent [S7]. DESIGN: "jar slurry" readings are flag-only (see R1, R2).
+  M2 dispersant     yes/no (detergent or Calgon added). DESIGN: default yes for "jar slurry".
+  M3 water          distilled | rain | tap. If tap, also tap EC; subtract it from the reading [S2].
+Readings:
+  F1 EC             dS/m, 0 or more. Read EC first, then pH 10-15 min later [S2][S5].
+                    Meter must be temperature compensated; EC rises about 1.9 percent per deg C
+                    and classes are standardized at 25 C [S2].
+  F2 pH             0-14 (same validation as soil-unit.ts:492).
+  F3 TDS            ppm, plus the meter's factor (ppm per uS/cm). A TDS meter measures EC and
+                    multiplies by a programmed factor [S8]. App stores EC = TDS / (factor x 1000)
+                    in dS/m and keeps TDS only as entered. Factors: 640 x EC(dS/m), i.e. 0.64 [S2]
+                    [S9]; natural-water factor runs 0.50 at 100 uS/cm to 0.82 at 10,000 uS/cm
+                    [S8]. If factor unknown: DESIGN, do not convert, store TDS as a note.
+  F4 fizz           fizz / no fizz, vinegar on crumbled dry soil; bubbles = free lime (CaCO3) [S6][S5].
+                    Strength note optional (text). Vinegar strength-to-CaCO3 percent: NOT FOUND
+                    (the verified class table [S5] is for 1 M HCl, not vinegar).
+  F5 cloudy_24_48h  yes/no: water above the layers still cloudy after 24-48 h.
+  F6 color note     enum: normal | black + greasy/oily surface | white crust | gray/mottled.
+  F7 smell note     enum: earthy | rotten egg | none noted.
+
+=====================================================================
+2. RULES (flags the app shows; R-numbers are what code would run)
+=====================================================================
+R1 Saline check (EC). Only for M1 = "1:1 vol cup".
+   NRCS EC1:1 nonsaline tops by texture group: coarse sand to loamy sand 1.1; loamy fine sand
+   to loam 1.2; silt loam to clay loam 1.3; silty clay loam to clay 1.4 dS/m [S1]. Without a
+   texture group (no Fix C), use the NRCS kit single scale: non saline 0-0.98 dS/m [S2].
+   Flag "Salt check: send a saturated-paste test" when EC1:1 is above the top. Also send to
+   lab when EC is above 2 dS/m: OSU says 1:1 / 1:2 values are acceptable only when salts and
+   sodium are low, and recommends saturated paste above EC 2 dS/m or ESP 5 percent [S3].
+   Conversion to ECe: NRCS ratio EC1:1/ECe = 0.56, 0.59, 0.63, 0.71 by the same four texture
+   groups, so ECe is about EC1:1 / ratio [S1]. SDSU (Franzen): ECe = 3.01 x EC1:1 - 0.06 coarse,
+   3.01 x EC1:1 - 0.77 medium, 2.96 x EC1:1 - 0.95 fine [S11]. They disagree about 2x (2 dS/m
+   silt loam: NRCS 3.2, SDSU 5.3). NMSU: other ratios are fine "for relative comparisons" [S4].
+   DESIGN: show "ECe about X to Y" (both sources) as text only; never write it to facts.ec.
+   Jar slurry (about 1:2 vol, with detergent) to ECe: NOT FOUND. Flag only, no number. (UDel
+   ECe = 0.16 + 2 x EC1:2 is Mid-Atlantic only [S12]; DESIGN: not used.)
+   Reference only: saline = ECe above 4 dS/m [S3][S4]; grapes ECe threshold 1.5 dS/m [S3][S4];
+   grapes EC1:1 threshold 0.8 to 1.1 dS/m [S1]. Not wired (see C4).
+R2 pH. Valid for engine only if M1 = "1:1 vol cup" and M2 = no (DESIGN).
+   acid flag below 6.0; alkaline flag above 7.5 (6.0-7.5 acceptable for most plants [S6];
+   NRCS: 6 to 7.5 optimum [S2]). Sodic suspicion above 8.5: OSU "If pH is above 8.5, careful
+   monitoring of SAR or ESP is recommended" [S3]; NMSU, UDel same 8.5 [S4][S12]. (CSU uses 8.3
+   [S6]; DESIGN picks 8.5, OSU is already a rule source in croppack-rules.json:131.)
+   Calcareous soils typically pH above 7.2 [S5] (note text only).
+R3 Free lime (F4 fizz). Fizz = free lime [S6]; vinegar can stand in for HCl [S5]. Same meaning
+   as the existing fizz test, so it lands there (section 4).
+R4 Sodic suspicion = any of: F5 yes AND M2 no; pH above 8.5 (R2); F6 = black + greasy (OSU,
+   NMSU: sodic soils "often have a black color ... greasy or oily-looking surface" [S3][S4]).
+   Output: card "Possible sodium problem. Send a lab sample for SAR/ESP." Nothing else.
+   SAR and ESP need a lab [S5]; ESP "must be determined by the soil testing lab and cannot be
+   estimated" [S4]; gypsum rate needs a lab exchangeable-Na value [S3].
+   Cloudy-water time threshold (24 or 48 h) as a sodic test: NOT FOUND at a US extension (only
+   Australian state sources). With detergent, cloudy water is normal: clay "typically takes 1 to
+   3 days; some soils may take weeks" [S7]. So F5 counts only when M2 = no.
+R5 Color/smell notes. White crust = saline sign ("white alkali") [S3]. Gray color and rotten-egg
+   smell (H2S) = waterlogged, reduced soil [S10]. Text flags only; no threshold exists.
+
+=====================================================================
+3. WHICH CONDITIONING_RULES EACH CAN FEED (CONDITIONING_RULES = conditioning.ts:67)
+=====================================================================
+Fact reads: soil.EC conditioning.ts:156, soil.pH :157, fizz.positive :158, sodic :188-195.
+  pH: COND-ACID-LIME croppack-rules.json:170 (pH below crop.pH.min); COND-ALKALINE-SKIP-LIME :134
+      (pH above max, gate); FERT-MICRONUTRIENT :204 (with tissue); COND-ALKALINE-SULFUR
+      conditioning.ts:40 (needs fizz false AND calcareous false; calcareous is always null,
+      soil-unit.ts:273, so it cannot fire today).
+  fizz: COND-ALKALINE-SKIP-LIME :145-147; blocks lime and sulfur (conditioning.ts:202, :227-228).
+  EC: COND-SALINE-COVER :98 (EC at or above crop.ec.max, sodic negative/unknown); blocker
+      salinity_only_high_EC on gypsum (conditioning.ts:209-212).
+  Today every crop ref (pH, ec, sar, esp, om, cec) is null in all regions (crop-pack.ts:35-45),
+  so only fizz changes output today. pH/EC rules wake when the pack is filled.
+  Sodic suspicion: feeds NO rule (lab referral only).
+GYPSUM GUARD (confirmed in code and spec): COND-SODIC-GYPSUM (croppack-rules.json:61) fires only
+  on lab.SAR/lab.ESP (:65-76); soilFacts hardcodes sar/esp null (soil-unit.ts:270-271); sodic_min
+  refs null (crop-pack.ts:38-39); hardBlocked drops gypsum unless facts.sodic === true
+  (conditioning.ts:226); blocker sodicity_not_lab_confirmed (conditioning.ts:204, rules.json:81);
+  facts.sodic comes only from LabRecord.sodic (soil-unit.ts:263), "True only when a lab report
+  confirms" (soil-status.ts:123-124); test soil-unit.test.ts:86-111; COND-CLAY-OM blocker
+  no_gypsum_unless_COND-SODIC-GYPSUM_with_lab_proof (rules.json:316); SOIL_ENGINE_CHECK.txt:40.
+  Gap: nothing stops new jar code from writing LabRecord.sodic or ConditionFacts.sodic/sar/esp.
+  DESIGN guard to add: jar suspicion lives in its own result field (sodicSuspect) that is not in
+  ConditionFacts and has no factValue mapping; plus a test: jar with cloudy yes, pH 9.2, black
+  note gives no gypsum and soilFacts.sodic stays null.
+
+=====================================================================
+4. LAND IN EXISTING TESTS, DO NOT DUPLICATE
+=====================================================================
+Existing: test ids soil-status.ts:126 ("jar","slake","infiltration","fizz","ecph"); HOME_TESTS
+  "ec" EC + pH (soil-status.ts:177) maps to "ecph" (soil-screen.tsx:156); procedure soil-unit.ts:
+  93-101; form soil-procedure.tsx:298-304; save finishRun soil-unit.ts:489-495 (result.ec,
+  result.ph, method "Meter"); fizz soil-unit.ts:85-92, :486-488. Results type SoilTestResult
+  soil-status.ts:143-159 (no source or ratio field). Read: soilFacts soil-unit.ts:230-231,
+  :264-266, newest by exact zone, no method precedence. LabRecord (soil-status.ts:110-125) has
+  no EC or pH field, so a lab EC/pH cannot be stored today.
+DESIGN: on jar save, write normal SoilTestResult rows: {test "ecph", method "Jar", source
+  "jar-slurry" or "1:1 cup", ratio, dispersant, ec, ph, tdsPpm, tdsFactor} and {test "fizz",
+  method "Jar", positive}; flags F5-F7 and sodicSuspect on the jar row. Precedence lab over meter
+  over jar: pick highest tier, then newest within tier (METHOD_TIER soil-status.ts:8 has no
+  "Jar"; add it below Meter). Jar EC never feeds facts.ec; jar pH feeds facts.ph only per R2.
+  Lab EC/pH needs new LabRecord fields (DESIGN).
+LOG (Jordin: "even testing that moves the budget should create a log", LOG_TRACE.txt:5-6):
+  finishRun writes no TestLog (soil-unit.ts:452-499); only addReading/addTestLog do
+  (soil-status.ts:592-603). These readings do not move Cap or Expected (LOG_TRACE F3) but they
+  can change conditioning tips. DESIGN: every jar save writes a TestLog row per landed test
+  (jar, ecph, fizz) whose note names source, ratio and the result id.
+
+=====================================================================
+5. CALC CHANGE vs DATA/UI
+=====================================================================
+CALC CHANGES (need Jordin's yes):
+  C1 Jar fizz written as a fizz result feeds fizzPositive (blocks lime/sulfur, fires gate).
+  C2 Jar pH feeds facts.ph when 1:1 and no dispersant.
+  C3 Tier precedence (lab, meter, jar) in soilFacts for ecph/fizz, instead of newest-wins.
+  C4 Optional, NOT recommended now: ECe estimate into facts.ec, or filling crop.ec.max /
+     pH refs from [S1][S3][S4]. Changes rule firing.
+  C5 Fix A's cross-zone read extended to fizz/ecph (soil-unit.ts:230-231) changes engine input.
+  C6 TEXTURE-MAP (section 7).
+DATA/UI only: new optional fields on SoilTestResult and the jar form; "Jar" tier label; flags
+  R1, R2 (display), R4 lab-referral card, R5 notes; TDS-to-EC display; TestLog rows; guard test.
+Hash pins to re-pin: soil-unit.ts (soil-fit-merge-s4.test.ts:70, soil-overview-r8.test.ts:111);
+  soil-status.ts (s4:68, r8:109); conditioning.ts for C6 (s4:69, r8:110, soil-sources-s5:59).
+
+=====================================================================
+6. HOW THIS BUILDS ON JAR-FIX A/B/C
+=====================================================================
+A: extras save with run.zoneId like the layers; without A's scope rule the Whole field view
+   misses them exactly as it misses the texture. Apply A's rule to fizz/ecph reads (C5).
+B: "Structure looks good" already requires a real texture under B. Extend (UI only): if R4 or
+   R1 flag is up for the scope, show the flag card instead of "good".
+C: R1 needs a texture group (four NRCS groups) and section 7 needs the 12 USDA classes; the
+   placeholder textureFromLayers (soil-unit.ts:176-181) gives neither. Without C, R1 uses the
+   single 0.98 scale.
+
+=====================================================================
+7. TEXTURE-MAP (CALC CHANGE, goes to Jordin as a pick)
+=====================================================================
+Basis: USDA groups (MU Extension table [S13]): coarse = sand, loamy sand; moderately coarse =
+sandy loam; medium = silt, loam, silt loam; moderately fine = sandy clay loam, clay loam, silty
+clay loam; fine = sandy clay, silty clay, clay. (Same grouping in NRCS Soil Survey Manual ch. 3,
+https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf: NOT VERIFIED, nrcs.usda.gov
+returned 500 to WebFetch and no connection to curl.) Second USDA grouping used as evidence:
+NRCS EC guide groups [S1]. CSU: "a soil with only 20% clay particles behaves as sticky, gummy
+clayey soil" and needs "45% to over 60% medium to coarse sand to behave as a sandy soil" [S7].
+Rule effects (grape pack: system perennial_established, crop-pack.ts:224):
+  sand  COND-SAND-OM rules.json:356 (fires on class alone, :360-364), then COND-MULCH-INROW :453
+        (rule_fired SAND-OM, :466). Both fire today.
+  silt  COND-SILT-OM :329 (class alone, :333-338). Fires today.
+  clay  COND-CLAY-OM :296, also needs lab sodic == false (:307-309); seeded lab has no sodic
+        (soil-status.ts:483), so it fires only after a lab says not sodic.
+  loam  COND-LOAM-MAINTAIN :540, needs lab.OM (null, soil-unit.ts:272) and chemistry.ok (no
+        factValue mapping, conditioning.ts:152-168). Never fires today.
+Class             Group (MU [S13])  Pick   Alternative  Rules firing with the pick
+Sand              coarse            sand   none         SAND-OM, MULCH-INROW
+Loamy sand *      coarse            sand   loam         SAND-OM, MULCH-INROW
+Sandy loam        moderately coarse loam   sand         LOAM-MAINTAIN (dormant)
+Loam              medium            loam   none         LOAM-MAINTAIN (dormant)
+Silt loam         medium            loam   silt         LOAM-MAINTAIN (dormant)
+Silt *            medium            silt   loam         SILT-OM
+Sandy clay loam * moderately fine   clay   loam         CLAY-OM (needs lab sodic false)
+Clay loam *       moderately fine   clay   loam         CLAY-OM (needs lab sodic false)
+Silty clay loam * moderately fine   clay   silt         CLAY-OM (needs lab sodic false)
+Sandy clay        fine              clay   none         CLAY-OM (needs lab sodic false)
+Silty clay        fine              clay   none         CLAY-OM (needs lab sodic false)
+Clay              fine              clay   none         CLAY-OM (needs lab sodic false)
+* Borderline, evidence:
+  Loamy sand: coarse group, above 70 percent sand [S13]; NRCS EC also groups coarse sand to
+    loamy sand [S1]. Alternative loam because NRCS EC puts loamy fine sand with loam [S1].
+  Silt: MU puts it in medium with loam [S13], but it is the exact rule name and 80 percent or
+    more silt. Pick silt; alternative loam by group.
+  Sandy clay loam: 20 percent or more clay, CSU says 20 percent clay behaves clayey even at 80
+    percent sand [S7]. Alternative loam (it is a "loam" class and gritty).
+  Clay loam: same CSU evidence; alternative loam because NRCS EC groups silt loam to clay loam
+    [S1]. Note: the seeded sample texture is "Clay loam" (soil-status.ts:36); with the pick it
+    becomes clay, but CLAY-OM still waits on a lab sodic false, so no visible tip change today.
+  Silty clay loam: NRCS EC groups it with clay [S1]; alternative silt (silt-dominant name).
+RECOMMENDATION: take the Pick column. Group-based, exact names keep their own rule, every
+  moderately fine class goes to clay. Code: textureClass (conditioning.ts:110-114) maps all 12
+  names; update soil-unit.test.ts:76 (asserts "Clay loam" is null). Gypsum is untouched: every
+  clay path keeps the lab-only guard (section 3).
+
+=====================================================================
+DROPPED, AND WHY
+=====================================================================
+- ECe conversion into the engine: two sources disagree about 2x; jar slurry has no factor.
+- TDS as its own rule input: TDS meters only convert EC [S8]; EC is stored instead.
+- Timed cloudy-water threshold: NOT FOUND at a US extension; detergent makes cloudiness normal.
+- Gypsum-response two-jar test: Australian sources only.
+- Slake inside the jar: already its own test (soil-unit.ts:65-74, score 0-5 vs NRCS classes 0-6
+  [S2]); slake.poor has no factValue mapping (conditioning.ts:152-168), so COND-COMPACT-COVER
+  (rules.json:253) cannot fire. Out of scope.
+- Vinegar fizz strength classes: no verified vinegar table; UF HS1262 did not load (307).
+- Effect of detergent on slurry EC/pH: NOT FOUND; avoided by the 1:1 cup rule.
+
+=====================================================================
+SOURCES (each opened with WebFetch on 2026-11-02 unless noted)
+=====================================================================
+S1  USDA-NRCS Soil Health Guide, EC (copy hosted by UNL CropWatch; nrcs.usda.gov copy gave 500):
+    https://cropwatch.unl.edu/sites/unl.edu.ianr.extension.cropwatch/files/media/file/USDA-NRCS-EC-guide.pdf
+S2  USDA ARS/NRCS Soil Quality Test Kit Guide (1999):
+    https://efotg.sc.egov.usda.gov/references/public/WI/Soil_Quality_Test_Kit_Guide.pdf
+S3  OSU PNW 601 Managing salt-affected soils:
+    https://extension.oregonstate.edu/catalog/pnw-601-managing-salt-affected-soils-crop-production
+S4  NMSU CR-656 Soil salinity and sodium: https://pubs.nmsu.edu/_circulars/CR656/index.html
+S5  Univ. of Wyoming Extension B-1358 Alkaline soils: https://wyoextension.org/publications/html/B1358/
+S6  CSU Extension Soil pH (vinegar test): https://extension.colostate.edu/resource/soil-ph/
+S7  CSU Extension Estimating soil texture (jar test):
+    https://extension.colostate.edu/resource/estimating-soil-texture-sandy-loamy-or-clayey/
+S8  NDSU WQ1923 EC and TDS meters:
+    https://www.ndsu.edu/agriculture/extension/publications/using-electrical-conductivity-and-total-dissolved-solids-meters-field-test
+S9  UC ANR Assessing water quality (TDS = 640 x EC):
+    https://ucanr.edu/site/maintenance-microirrigation-systems/assessing-water-quality
+S10 NC State Extension (Vernon James center), soil wetness page:
+    https://vernonjames.ces.ncsu.edu/eleventh-annual-on-site/soil-wetness/
+S11 SDSU Extension iGrow Soybean ch. 48 (1:1 to paste equations):
+    https://extension.sdstate.edu/sites/default/files/2020-03/S-0004-48-Soybean.pdf
+S12 Univ. of Delaware Extension, Salt measurements and soil classifications:
+    https://www.udel.edu/academics/colleges/canr/cooperative-extension/fact-sheets/salt-measurements-and-soil-classifications-swi-series-2/
+    (EC1:2 formula read from the PDF version via curl, 200)
+S13 Univ. of Missouri Extension MG4, Table 1 texture groups: https://extension.missouri.edu/publications/mg4

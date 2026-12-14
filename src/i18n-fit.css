@@ -1,0 +1,13 @@
+/* Longer translations ellipsize inside controls that already fit English.
+   English tab and stage words are shorter than the box, so this does not
+   change the English layout. */
+.tab > span,
+.tabbar button > span,
+.fb-stage small,
+.pheno-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

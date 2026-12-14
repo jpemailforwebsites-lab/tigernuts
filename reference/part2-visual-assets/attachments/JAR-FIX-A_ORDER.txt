@@ -1,0 +1,322 @@
+BUILD ORDER: JAR-FIX-A (jar texture reads across zones; a real jar beats the seeded sample lab). One delta. Do only what this order says.
+STATUS: Fix A of /workspace/farm-merge/JAR_FIX.txt (md5 e97d59c7). Fix A is NOT a calc change (spec CALC VERDICT): it changes which saved reading is shown, no formula or cutoff. Fix B and Fix C are NOT in this order.
+Requires: build 6 (the code in this build chat). Local dry run base: build6-noproj.zip.
+Single delta only. Do only what this order says. Paste-ready: the full unified diff is inline below and every touched file is attached.
+
+== ROOT CAUSE / WHY ==
+1. The jar reading is saved under the zone picked for the run, but unitTexture (soil-unit.ts) reads it by an exact zoneId match.
+2. On Whole field (zoneId "") a jar saved to a varietal zone is never found, so the seeded sample lab row (zoneId "", texture "Clay loam", backDate 2026-10-22, soil-status.ts seedSample) wins.
+Live repro (spec, 2026-11-02 12:26 AM PT): jar 100/0/0 saved to Cabernet; Whole field still says "Clay loam" while the bar shows Sand 100.
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Expected before: 246 total, 245 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black").
+G2 npm run typecheck (tsc --noEmit): 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build). Exit 0.
+G4 Every base sha below matches. If not, STOP and report. Change nothing.
+
+== BASE SHAS (sha256, check first) ==
+  src/routes/__root.tsx                            988df716d40f00f204655cb1e657f9266806bf654da61246dbabdbcbc8724d93
+  src/styles.css                                   2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/lib/field/crop-pack.ts                       178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a
+  src/lib/field/test-log.ts                        bbda9d4ec225b1cb490219fcebefed8fa385d8f3107b8e87b15da92a1be366f0
+  src/lib/field/apply-soil-table-s6.test.ts        89de2ae4f526b43826ce2ff0ca4ca90f244e4d911d72e6cb6e20abb4a87ded6d
+  src/lib/field/cond-count-s7a.test.ts             d07a086e54f64035fcc701d80fe9631b3bb4cc2ae80c3b8d8337b4c93a410058
+  src/lib/field/restore-apply-css.test.ts          5d7107f6d81d158e00cf6ce7d5bdb7ac06b06b588247cc7c010f20466e56b457
+  src/lib/field/restore-data-css.test.ts           be722e905550e9d9ee8618f97cf8b8461ddf02b43c1de20ac89190b8a78c6380
+  src/lib/field/restore-stock-css.test.ts          75d9996ae6d936c43ef27af14b17339b27fac956e34d428da44383a5e67a5acd
+  src/lib/field/soil-cond-style-s8.test.ts         f17507b1353a59772f78441dc53eb88b9541987df951f6cb326bacf97aa4dc5c
+  src/lib/field/soil-fit-merge-s4.test.ts          1c46e5dc1247e86e9694d22d19ea75027694a761d68a2a8dbcf65379dd52d5cd
+  src/lib/field/soil-overview-r8.test.ts           a2c25ade9f242dde37b284f3ff2650084e2039873fdfd86258dc3726c4004557
+  src/lib/field/soil-unit.ts                       2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+
+== FILES TO TOUCH (only these; before -> after sha256; attachment to copy verbatim) ==
+1. EDIT src/lib/field/apply-soil-table-s6.test.ts
+   before 89de2ae4f526b43826ce2ff0ca4ca90f244e4d911d72e6cb6e20abb4a87ded6d
+   after  d65329fdac5a7271cac1dabbc92dbd86536aba506a8b330e76575ffeb69e3105   attach JAR-FIX-A.apply-soil-table-s6.test.ts
+2. EDIT src/lib/field/cond-count-s7a.test.ts
+   before d07a086e54f64035fcc701d80fe9631b3bb4cc2ae80c3b8d8337b4c93a410058
+   after  b3a8073dda45f5da902dabc812da8139d6d6d3224a3ea3c30600c96019efbd01   attach JAR-FIX-A.cond-count-s7a.test.ts
+3. NEW  src/lib/field/jar-fix-a.test.ts
+   after  7816c82d614d60352f88b38d5ead726fae9a539ec8b82f8d994c5f0c0ef52811   attach JAR-FIX-A.jar-fix-a.test.ts
+4. EDIT src/lib/field/restore-apply-css.test.ts
+   before 5d7107f6d81d158e00cf6ce7d5bdb7ac06b06b588247cc7c010f20466e56b457
+   after  990e7bdf24baa50cd69df1314f0e2eed2725d3db3a8f26bfda7a06d5da252a8b   attach JAR-FIX-A.restore-apply-css.test.ts
+5. EDIT src/lib/field/restore-data-css.test.ts
+   before be722e905550e9d9ee8618f97cf8b8461ddf02b43c1de20ac89190b8a78c6380
+   after  0b9212c997a298f4d00d9cf87b9986ad180b6e051bcb205a0832fb96d2d309c7   attach JAR-FIX-A.restore-data-css.test.ts
+6. EDIT src/lib/field/restore-stock-css.test.ts
+   before 75d9996ae6d936c43ef27af14b17339b27fac956e34d428da44383a5e67a5acd
+   after  d09bee89af296d0ec7efe6da10505642b108e016f25ed408234d496f793f550a   attach JAR-FIX-A.restore-stock-css.test.ts
+7. EDIT src/lib/field/soil-cond-style-s8.test.ts
+   before f17507b1353a59772f78441dc53eb88b9541987df951f6cb326bacf97aa4dc5c
+   after  93ea21ddd302d8c3312315514a7dd08a89d873a482e9f4f96d3bb9c49e73f4ef   attach JAR-FIX-A.soil-cond-style-s8.test.ts
+8. EDIT src/lib/field/soil-fit-merge-s4.test.ts
+   before 1c46e5dc1247e86e9694d22d19ea75027694a761d68a2a8dbcf65379dd52d5cd
+   after  ad037d7bc431f8ce5b9e1b0dbf829beece363519888d205209f92557c2e2834b   attach JAR-FIX-A.soil-fit-merge-s4.test.ts
+9. EDIT src/lib/field/soil-overview-r8.test.ts
+   before a2c25ade9f242dde37b284f3ff2650084e2039873fdfd86258dc3726c4004557
+   after  7c3fa6ef50c64ce4248c2d1d419be720def9dd429e6209ff74c7740a8122c272   attach JAR-FIX-A.soil-overview-r8.test.ts
+10. EDIT src/lib/field/soil-unit.ts
+   before 2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+   after  e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184   attach JAR-FIX-A.soil-unit.ts
+Apply either way: copy the attachments over the files, OR from the repo root run `patch -p1 < JAR-FIX-A.diff` (attached; also inline below). Both give the after shas.
+
+== EXACT CHANGES ==
+A. src/lib/field/soil-unit.ts. Add scopeJar right above unitTexture, and change unitTexture in exactly two places:
+   - Jar scope (matches the Soil screen bar, textureLayers in soil-screen.tsx): Whole field ("") takes the newest jar in ANY zone;
+     a zone view takes its own newest jar, else the newest Whole field ("") jar.
+       const jar = latestResult(book, fieldId, zoneId, "jar");   ->   const jar = scopeJar(book, fieldId, zoneId);
+   - A real jar always beats the seeded sample lab (pdfName "" and backDate "2026-10-22", the row soil-status.ts seedSample pushes):
+       const seededLab = !!lab && !lab.pdfName && lab.backDate === "2026-10-22";
+       if (jarFact && labFact) return seededLab || jarFact.date >= labFact.date ? jarFact : labFact;
+   Lab lookup is unchanged (exact zoneId). latestResult is unchanged and still serves fizz, ecph, slake, infiltration.
+   textureFromLayers, textureClass, conditioning.ts, soil-status.ts and the seed are NOT changed.
+B. Re-pin the soil-unit.ts sha256 in the 8 hash-lock tests (next section). One line each.
+
+== RE-PINNED TEST LINES (hash pins only; nothing else in these files changes) ==
+soil-unit.ts sha256: old 2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+                    new e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184
+Replace old with new on exactly these lines (match by text, the line numbers are build 6):
+  src/lib/field/soil-fit-merge-s4.test.ts:70     assert.equal(hash("./soil-unit.ts"), "<new>");   (named in the spec)
+  src/lib/field/soil-overview-r8.test.ts:111     assert.equal(hash("./soil-unit.ts"), "<new>");   (named in the spec)
+  src/lib/field/apply-soil-table-s6.test.ts:33   "./soil-unit.ts": "<new>",
+  src/lib/field/cond-count-s7a.test.ts:19        "./soil-unit.ts": "<new>",
+  src/lib/field/restore-apply-css.test.ts:14     "./soil-unit.ts": "<new>",
+  src/lib/field/restore-data-css.test.ts:13      "./soil-unit.ts": "<new>",
+  src/lib/field/restore-stock-css.test.ts:13     "./soil-unit.ts": "<new>",
+  src/lib/field/soil-cond-style-s8.test.ts:15    "./soil-unit.ts": "<new>",
+The spec named only the first two; the other six pin the same file and fail without the re-pin (found with rg 2fb5703c src).
+After: rg 2fb5703c src = 0 hits; rg e2c7202b src = 8 hits.
+
+== NEW TEST ==
+NEW src/lib/field/jar-fix-a.test.ts (1 test, node:test, stubs window.localStorage like cond-count-s7a.test.ts):
+  "JAR-FIX-A: a saved 100% sand jar in any zone beats the seeded sample lab"
+  makeSample() + seedSample(doc.id, "2026-11-02"): Whole field texture = "Clay loam" (seeded lab, unchanged without a jar).
+  Add a jar result 100/0/0 texture "Sand" in the first varietal zone: Whole field texture = "Sand", source "jar";
+  that zone = "Sand"; the same jar back-dated to 2026-10-01 (older than the seeded lab) still gives "Sand".
+  Local check: this test FAILS on build 6 (actual "Clay loam", expected "Sand") and passes after.
+
+== FULL UNIFIED DIFF (JAR-FIX-A.diff, apply verbatim with patch -p1) ==
+diff -ruN a/src/lib/field/apply-soil-table-s6.test.ts b/src/lib/field/apply-soil-table-s6.test.ts
+--- a/src/lib/field/apply-soil-table-s6.test.ts	2026-11-02 00:01:30.527823018 -0700
++++ b/src/lib/field/apply-soil-table-s6.test.ts	2026-11-02 01:29:16.826667139 -0700
+@@ -30,7 +30,7 @@
+ const LOCKS: Record<string, string> = {
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/cond-count-s7a.test.ts b/src/lib/field/cond-count-s7a.test.ts
+--- a/src/lib/field/cond-count-s7a.test.ts	2026-11-02 00:01:30.527823018 -0700
++++ b/src/lib/field/cond-count-s7a.test.ts	2026-11-02 01:29:16.826667139 -0700
+@@ -16,7 +16,7 @@
+ const LOCKS: Record<string, string> = {
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/jar-fix-a.test.ts b/src/lib/field/jar-fix-a.test.ts
+--- a/src/lib/field/jar-fix-a.test.ts	1969-12-31 17:00:00.000000000 -0700
++++ b/src/lib/field/jar-fix-a.test.ts	2026-11-02 01:29:09.942922465 -0700
+@@ -0,0 +1,37 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { activeVarietals } from "./doc.ts";
++import { makeSample } from "./sample.ts";
++import { readBook, seedSample } from "./soil-status.ts";
++import { soilFacts } from "./soil-unit.ts";
++
++const TODAY = "2026-11-02";
++
++function stubWindow() {
++  const store = new Map<string, string>();
++  globalThis.window = {
++    localStorage: {
++      getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
++      setItem: (key: string, value: string) => { store.set(key, String(value)); },
++      removeItem: (key: string) => { store.delete(key); },
++      clear: () => { store.clear(); },
++    },
++    dispatchEvent: () => true,
++  } as unknown as Window & typeof globalThis;
++}
++
++test("JAR-FIX-A: a saved 100% sand jar in any zone beats the seeded sample lab", () => {
++  stubWindow();
++  const doc = makeSample();
++  seedSample(doc.id, TODAY);
++  const book = readBook();
++  const zone = activeVarietals(doc)[0].id;
++  assert.equal(soilFacts(doc, book, "", TODAY, []).texture?.name, "Clay loam");
++  book.results = [...(book.results ?? []), { id: "jar-a", fieldId: doc.id, zoneId: zone, test: "jar", date: TODAY, method: "Kit", sand: 100, silt: 0, clay: 0, texture: "Sand" }];
++  const field = soilFacts(doc, book, "", TODAY, []).texture;
++  assert.equal(field?.name, "Sand");
++  assert.equal(field?.source, "jar");
++  assert.equal(soilFacts(doc, book, zone, TODAY, []).texture?.name, "Sand");
++  const older = { ...book, results: book.results.map((row) => (row.id === "jar-a" ? { ...row, date: "2026-10-01" } : row)) };
++  assert.equal(soilFacts(doc, older, "", TODAY, []).texture?.name, "Sand");
++});
+diff -ruN a/src/lib/field/restore-apply-css.test.ts b/src/lib/field/restore-apply-css.test.ts
+--- a/src/lib/field/restore-apply-css.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/restore-apply-css.test.ts	2026-11-02 01:29:16.822667287 -0700
+@@ -11,7 +11,7 @@
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/restore-data-css.test.ts b/src/lib/field/restore-data-css.test.ts
+--- a/src/lib/field/restore-data-css.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/restore-data-css.test.ts	2026-11-02 01:29:16.814667584 -0700
+@@ -10,7 +10,7 @@
+ const LOCKS: Record<string, string> = {
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/restore-stock-css.test.ts b/src/lib/field/restore-stock-css.test.ts
+--- a/src/lib/field/restore-stock-css.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/restore-stock-css.test.ts	2026-11-02 01:29:16.810667733 -0700
+@@ -10,7 +10,7 @@
+ const LOCKS: Record<string, string> = {
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/soil-cond-style-s8.test.ts b/src/lib/field/soil-cond-style-s8.test.ts
+--- a/src/lib/field/soil-cond-style-s8.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/soil-cond-style-s8.test.ts	2026-11-02 01:29:16.818667436 -0700
+@@ -12,7 +12,7 @@
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+-  "./soil-unit.ts": "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4",
++  "./soil-unit.ts": "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184",
+   "./crop-pack.ts": "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a",
+   "./croppack-rules.json": "1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0",
+   "./budget.ts": "976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d",
+diff -ruN a/src/lib/field/soil-fit-merge-s4.test.ts b/src/lib/field/soil-fit-merge-s4.test.ts
+--- a/src/lib/field/soil-fit-merge-s4.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/soil-fit-merge-s4.test.ts	2026-11-02 01:29:16.798668178 -0700
+@@ -67,7 +67,7 @@
+   const hash = (name: string) => createHash("sha256").update(readFileSync(new URL(name, import.meta.url))).digest("hex");
+   assert.equal(hash("./soil-status.ts"), "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a");
+   assert.equal(hash("./conditioning.ts"), "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d");
+-  assert.equal(hash("./soil-unit.ts"), "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4");
++  assert.equal(hash("./soil-unit.ts"), "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184");
+   assert.equal(hash("./crop-pack.ts"), "178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a");
+ });
+ 
+diff -ruN a/src/lib/field/soil-overview-r8.test.ts b/src/lib/field/soil-overview-r8.test.ts
+--- a/src/lib/field/soil-overview-r8.test.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/soil-overview-r8.test.ts	2026-11-02 01:29:16.802668029 -0700
+@@ -108,5 +108,5 @@
+   const hash = (name: string) => createHash("sha256").update(readFileSync(new URL(name, import.meta.url))).digest("hex");
+   assert.equal(hash("./soil-status.ts"), "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a");
+   assert.equal(hash("./conditioning.ts"), "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d");
+-  assert.equal(hash("./soil-unit.ts"), "2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4");
++  assert.equal(hash("./soil-unit.ts"), "e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184");
+ });
+diff -ruN a/src/lib/field/soil-unit.ts b/src/lib/field/soil-unit.ts
+--- a/src/lib/field/soil-unit.ts	2026-11-02 00:01:30.531822869 -0700
++++ b/src/lib/field/soil-unit.ts	2026-11-02 01:28:36.068178909 -0700
+@@ -180,13 +180,23 @@
+   return sand >= 70 ? "Sand" : "Sandy loam";
+ }
+ 
++/** JAR-FIX-A. Whole field ("") reads the newest jar in any zone. A zone reads its own jar, then a Whole field jar. */
++function scopeJar(book: SoilBook, fieldId: string, zoneId: string): SoilTestResult | null {
++  const rows = resultsOf(book).filter((item) => item.fieldId === fieldId && item.test === "jar" && item.texture);
++  rows.sort((a, b) => (a.date < b.date ? 1 : -1));
++  if (zoneId === "") return rows[0] ?? null;
++  return rows.find((item) => item.zoneId === zoneId) ?? rows.find((item) => item.zoneId === "") ?? null;
++}
++
+ function unitTexture(book: SoilBook, fieldId: string, zoneId: string): TextureFact | null {
+-  const jar = latestResult(book, fieldId, zoneId, "jar");
++  const jar = scopeJar(book, fieldId, zoneId);
+   const lab = book.labs.find((item) => item.fieldId === fieldId && item.zoneId === zoneId);
+   const jarFact = jar?.texture ? { name: jar.texture, source: "jar" as const, date: jar.date } : null;
+   const labName = lab?.texture?.trim() ?? "";
+   const labFact = labName ? { name: labName, source: "lab" as const, date: (lab?.backDate || "").slice(0, 10) } : null;
+-  if (jarFact && labFact) return jarFact.date >= labFact.date ? jarFact : labFact;
++  // JAR-FIX-A. The seeded sample lab (no PDF, back 2026-10-22) never beats a real jar.
++  const seededLab = !!lab && !lab.pdfName && lab.backDate === "2026-10-22";
++  if (jarFact && labFact) return seededLab || jarFact.date >= labFact.date ? jarFact : labFact;
+   return jarFact ?? labFact;
+ }
+ 
+== END DIFF ==
+
+== ACCEPTANCE CHECKS (PASS/FAIL each with evidence) ==
+JA-1 npm test: jar-fix-a.test.ts 1/1. Expected 247 total / 246 pass, the only failure is the water test. (Local dry run 246/247.)
+JA-2 typecheck 128 (no new errors). vite build exit 0.
+JA-3 Diff lists only the 10 files above: soil-unit.ts, jar-fix-a.test.ts and 8 one-line pin edits.
+JA-4 rg "2fb5703c" src: 0 hits. rg "e2c7202b" src: 8 hits.
+JA-5 Preview 390x844, Load sample field (fresh), Soil, Whole field: Texture "Clay loam". Tests > Jar, pick the Cabernet chip,
+     Shake, wait out Settle, Read 100/0/0, Save layers. Back on Soil, Whole field: Texture "Sand" (was "Clay loam"),
+     bar Sand 100. Cabernet chip: "Sand". Control: no jar saved -> Whole field still "Clay loam".
+     Clean up after: Local > Discard pending changes.
+A-AFTER Every after sha in FILES TO TOUCH matches.
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/routes/__root.tsx                            988df716d40f00f204655cb1e657f9266806bf654da61246dbabdbcbc8724d93
+  src/styles.css                                   2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/lib/field/crop-pack.ts                       178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a
+  src/lib/field/test-log.ts                        bbda9d4ec225b1cb490219fcebefed8fa385d8f3107b8e87b15da92a1be366f0
+  src/styles.shipped.css                           986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts                     7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/conditioning.ts                    58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/croppack-rules.json                1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/lib/field/budget.ts                          976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts                           139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts                           8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts                    66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/soil-overview.ts                   f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/soil-fit.ts                        8225770a43c1f443b188277ea10e022c465e1372196e0047b4727122a2ecb8d9
+  src/lib/field/soil-sources.ts                    64a3650c13db07225b59b3941e493553621fa170d1930215d650c97dfb413953
+  src/components/field/soil-procedure.tsx          21d26444b3ad8c4a989b047bcf3ee0205e5862a8ab5e7c0aef3e4867dd02018f
+  src/components/field/nutrient-screen.tsx         23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/data-landing.tsx            1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59
+  src/components/field/field-app.tsx               3ff5242064ffa3b9d56ffeb13c089413c0b4804a20ea944e97053c273e3d6dd7
+  src/lib/field/sample.ts                          d8b85a17ca86b6562beebd7a16c8532344932131fdbaf53058b6b25711b0d826
+  src/lib/field/water.ts                           8a697f25ec7cc03fb978fb55a0d212553ac9e890f00a86ca515e9529487d52f6
+  src/components/field/soil-screen.tsx             a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  Also unchanged: textureFromLayers and every cutoff (Fix C), both "Structure looks good" branches and all of soil-screen.tsx (Fix B),
+  the BroadcastList..LabFacts slice (hash 896fba44...), every other tab, all CSS, all recipes and rules data.
+
+== STOP RULES ==
+- Any base sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed after: STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, typecheck is not 128, or vite build exits non-zero: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run npm run build or db:migrate.
+
+== REPORT BLOCK (return exactly this) ==
+DELTA JAR-FIX-A REPORT
+Files changed: <path: +added/-removed lines>
+Base shas: <each: matched / mismatch>
+After shas: <each: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; vite build <exit code>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; vite build <exit code>   (expected after: 246/247, 1 fail = the water test; tsc 128; vite 0)
+Acceptance: <each PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO
+
+Do not publish. Report the shas, tests, tsc and vite.

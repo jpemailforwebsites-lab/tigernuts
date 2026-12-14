@@ -1,0 +1,100 @@
+BUILD ORDER: LOG-TRACE-4 (test logs only when the Cap changes). Delta B0 LOG-TRACE, part 4. One delta. Do only what this order says.
+STATUS: APPROVED. Jordin, 2026-11-01 10:26 PM PST:
+  "Whenever a test changes a cap, it writes a log entry that names the test, its reading, and the cap before and after, and the entry shows up in Data logs. Yes exactly."
+  This order narrows LOG-TRACE-2 to Jordin's words: a reading writes a log ONLY when cap before != cap after. No "x1 to x1" rows.
+Requires: LOG-TRACE-1, -2, -3 landed (LOG-TRACE-3 after shas are this order's before shas). BUILD 2 (CAP-BANDS-1) in place.
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Builder reference after LOG-TRACE-3: 242 total, 241 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black"). (Local dry run 240/239.)
+G2 npm run typecheck: 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build). ok.
+G4 Every "before" sha matches. If not, STOP and report.
+
+== FILES TO TOUCH (only these) ==
+1. EDIT src/lib/field/test-log.ts
+   before bcb432f69cc14b38d8270fa7ccd9233d0f81d5b20ad8194f871d613ce1d35092
+   after  bbda9d4ec225b1cb490219fcebefed8fa385d8f3107b8e87b15da92a1be366f0   attach LOG-TRACE-4.test-log.ts
+2. EDIT src/lib/field/log-trace-2.test.ts
+   before bc554ac261587239406978732981f4aa60aed519955c7d5ce33f97c49c73507e
+   after  c4fe1df36e36124f15b2fd4d0899cea8c9111f20481f0bbf74c4a18f7676a2d6   attach LOG-TRACE-4.log-trace-2.test.ts
+3. NEW  src/lib/field/log-trace-4.test.ts
+   after  b5f7b30d91f2b9f776d76a8baf36f95568155273f1facdfe285273735cc8f941   attach LOG-TRACE-4.log-trace-4.test.ts
+data-landing.tsx is NOT changed, so no lock pin line changes in this order.
+
+== EXACT CHANGES ==
+A. test-log.ts, testLogEntries: right after capAfter is computed, add the one line
+     if (capBefore === capAfter) continue;
+   and extend the doc comment (LOG-TRACE-4 rule below). Nothing else.
+B. Rerun rule (chosen): a row already written is history. It is never deleted and never rewritten to "no change".
+   - New reading, cap unchanged: no row.
+   - Logged reading rerun / value rewritten (e.g. acceptSuggestion) and the cap still moves: upsert the SAME id "test-<readingId>" with the new value and caps (no second row).
+   - Logged reading rerun and the cap no longer moves: the existing row is kept as is; nothing is written.
+C. log-trace-2.test.ts: those tests asserted "x1 to x1" rows, which are now (by design) not written. They now run on a stub
+   pack MOVE (GRAPE_PACK clone, N/P/K Excess at any value) so every reading moves the Cap 1 -> 0; asserts changed from
+   capAfter 1 / "cap x1 to x1" to capAfter 0 / "cap x1 to x0". The sample-field test now asserts, with GRAPE_PACK, that
+   only the rows where the cap moves are written: exactly one, B bloom-petiole (petiole) x0 to x1. Same 7 tests.
+D. Kelp stays the foliar sample, Sulfur stays out, bottle stock untouched: sample.ts and stock.ts are not edited.
+
+== TESTS ADDED (log-trace-4.test.ts, 4 tests, pure: no window, no grape values) ==
+ LT4a unchanged cap -> no row (K 40 in a made-up non-grape pack where K is M below 50; Zn unbanded).
+ LT4b changed cap -> exactly one row "test-a", capBefore 1, capAfter 0 (K 80 = Excess).
+ LT4c the pack decides: same reading gives 0 rows with GRAPE_PACK (K unbanded) and 1 with the non-grape pack.
+ LT4d rerun rule: with the row stored, value 30 (cap no longer moves) -> nothing written; same value -> nothing; value 90 -> one upsert of the same id with value 90.
+
+== ACCEPTANCE CHECKS (PASS/FAIL each with evidence) ==
+LT4-1 npm test: log-trace-2 7/7, log-trace-4 4/4; expected 246 total / 245 pass (baseline + 4); only the known failure. (Local dry run 244/243.)
+LT4-2 typecheck 128; vite build ok.
+LT4-3 git diff --stat: only the 3 files above.
+LT4-4 Preview 390x844, Load sample field (fresh), Data:
+      Soil logs: only "Compost · 18.2 lb" (0 test rows; every soil reading leaves its Cap unchanged, Cu is x0 to x0).
+      Foliar logs: "Kelp extract · 17.7 g" and ONE test row "Test: bloom-petiole B · cap x0 to x1".
+      No "x1 to x1" row anywhere. Bars and numbers identical to LOG-TRACE-3. Reference: LOG-TRACE-4-after.png (Soil left, Foliar right).
+LT4-5 A device that ran LOG-TRACE-2 already has "x1 to x1" rows: they stay (history is never deleted). Report how many you see; do not remove them.
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/styles.css                       2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/styles.shipped.css               986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts         7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/crop-pack.ts           unchanged from the value after BUILD 2 / CAP-BANDS-1 (178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a)
+  src/lib/field/soil-status.test.ts    unchanged from the value after BUILD 2 (CAP-BANDS-1); report it
+  the 7 CAP-BANDS-1 lock tests (soil-fit-merge-s4, apply-soil-table-s6, cond-count-s7a, soil-cond-style-s8,
+    restore-apply-css, restore-data-css, restore-stock-css): unchanged from BUILD 2 except the data-landing.tsx
+    pin line named in this order (if any); every crop-pack.ts pin stays 178722c0...
+  src/lib/field/budget.ts              976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts               139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts               8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts        66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/conditioning.ts        58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/soil-unit.ts           2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+  src/lib/field/soil-overview.ts       f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/croppack-rules.json    1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/components/field/soil-screen.tsx     a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  src/components/field/nutrient-screen.tsx 23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/season-panel.tsx    1a064d93d4c1ddab9e0233a0e70f79cc5d9f80840038c0f13ee051883238e4d6
+  src/components/field/data-landing.tsx   1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59 (LOG-TRACE-3 dry-run value; if yours differs, it must equal your LT-3 reported sha)
+  src/components/field/field-app.tsx, src/lib/field/sample.ts, stock.ts, types.ts, season.ts, ops.ts: unchanged from LOG-TRACE-3.
+  restore-data-css.test.ts / restore-stock-css.test.ts: unchanged (no pin edit in this order).
+  No .css file, no route, no recipe file, no croppack data in the diff.
+
+
+== STOP RULES ==
+- Any "before" sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed "after": STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, or typecheck rises above 128, or the build fails: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run db:migrate.
+
+
+== REPORT BLOCK (return exactly this) ==
+DELTA LOG-TRACE-4 REPORT
+Files changed: <path: +added/-removed lines>
+Before shas: <each: matched / mismatch>
+After shas: <each: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+  (expected after: 246 total / 245 pass; local dry run 244/243)
+Pin edits: none
+Acceptance: <LT4-1..LT4-5 PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO

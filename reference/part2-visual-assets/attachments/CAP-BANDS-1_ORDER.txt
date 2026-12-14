@@ -1,0 +1,146 @@
+DELTA CAP-BANDS-1 (grape Cap bands, B/Cu guard, KCl chloride guard)
+STATUS: APPROVED. Jordin, Nov 1 2026 10:06 PM PST: "I published now do restore-proc and then the bands". Build 2 in the fresh chat, after RESTORE-PROC. Unpublished. Reference test file attached: CAP-BANDS-1.test.ts (use verbatim).
+Single delta only. Do only what this order says. DATA/CALC only. No UI.
+Sources: CAP_BANDS-v3.txt (Gauge CLEARED, CAP_BANDS-v3-VERDICT.txt). Row IDs (T01...) and tags ([U1]...) are from that spec.
+
+== 0. BEFORE YOU EDIT ==
+- SOIL-OVERVIEW-R8 may have landed. Re-read the current files before editing. Match by text, not by line number.
+- Do not read or depend on soil-screen.tsx or soil-overview.ts. This delta does not touch them.
+- Record the baseline: npm test, npm run typecheck, npm run build (pass/fail counts).
+  Reference (this base: S10 + RESTORE-PROC, no SW-CACHE-FIX): npm test 220 tests, 219 pass, 1 fail
+  ("nominal flow counts dead vines and skips vacant and black"); typecheck 128 errors; vite build ok. Report your own baseline.
+
+== 1. FILES ==
+A. EDIT src/lib/field/crop-pack.ts (the only non-test source file that changes)
+1a. Near CapClass, add:
+  export type BandConfidence = "HIGH" | "MED" | "LOW";
+1b. In type CropPack, under cap.category_bands (keep that line as is), add:
+  /** CAP-BANDS-1. Source and confidence per element. */
+  category_meta: Partial<Record<Nutrient, { confidence: BandConfidence; source: string }>>;
+  There is no confidence field on the Cap today (rg found none). This is the new one.
+1c. Above "export type CropPack", add CA_GRAPE_BANDS and CA_GRAPE_META with exactly the values in section 2.
+  Type them as CropPack["cap"]["category_bands"] and CropPack["cap"]["category_meta"].
+  Open tops use Number.POSITIVE_INFINITY. Put the row ID and tag on each element as a comment, e.g. // T07 ppm [U1].
+  Leave out P, K, Mg, Ca, S, Fe and Cu from CA_GRAPE_BANDS. Do not add "| null" to the type.
+1d. In grapePack(), replace
+    category_bands: {},
+  with
+    category_bands: CA_GRAPE_BANDS,
+    category_meta: CA_GRAPE_META,
+1e. In capMultiplierForClass, replace the first line
+    if (tableClass == null) return 1;
+  with
+    if (tableClass == null) return NO_ALLOWANCE_UNBANDED.has(nutrient) ? 0 : 1;
+  and above the function add:
+    /** CAP-BANDS-1. B and Cu with no band (no test, a gap, or no table) get no allowance. */
+    const NO_ALLOWANCE_UNBANDED = new Set<Nutrient>(["B", "Cu"]);
+  Update its doc comment: "Null stays 1, except B and Cu, which are 0."
+  Change nothing else in capMultiplierForClass or classifyPublished.
+1f. Add the KCl guard (new exports, pure, no caller yet):
+    /** CAP-BANDS-1. OSU EC 1478 Table 7: soil Cl High 20-50 ppm and Excessive >50 ppm get 0 lb potassium chloride (0-0-60)/acre. */
+    export const KCL_MAX_SOIL_CL_PPM = 20;
+    /** True only when a soil Cl test is below 20 ppm. No Cl test means no KCl. */
+    export function kclAllowed(soilClPpm: number | null | undefined): boolean {
+      if (soilClPpm == null || !Number.isFinite(soilClPpm)) return false;
+      return soilClPpm < KCL_MAX_SOIL_CL_PPM;
+    }
+  20 itself is blocked: Table 7 puts 20 in High (20-50, rate 0).
+  No Cl reading, Cl nutrient or KCl product exists in src today. Do not add any. Do not wire it into a screen.
+
+B. EDIT src/lib/field/soil-status.test.ts (test "missing cutpoints stay on Theory and a published Excess is Cap 0")
+Current text, L84-93:
+  assert.equal(GRAPE_PACK.cap.multiplier_of_max.L, null);
+  assert.equal(GRAPE_PACK.cap.category_bands.P, undefined);
+  assert.equal(capFactor("f", "soil", "", "P", today), 1);
+  assert.equal(capMultiplierForClass("P", null), 1);
+  assert.equal(capMultiplierForClass("P", "L"), 1);
+  assert.equal(capMultiplierForClass("P", "M"), 1);
+  assert.equal(capMultiplierForClass("P", "Excess"), 0);
+  assert.equal(capMultiplierForClass("K", "VH"), 0);
+  assert.equal(capMultiplierForClass("N", "Excess"), 0);
+  assert.equal(capMultiplierForClass("Zn", "H"), 1);
+Edits:
+- Keep all 10 asserts. They stay true in this delta (P stays unbanded; P is not B/Cu).
+- Above the L86 assert, add this comment:
+  // Spec item 1b: P null/L/M stay 1 here. "Null and H give removal" needs the build multiplier (later delta).
+- After the L93 assert, add:
+  assert.equal(capMultiplierForClass("B", null), 0);
+  assert.equal(capMultiplierForClass("Cu", null), 0);
+- Do not change the test title or any other test.
+
+C. NEW src/lib/field/cap-bands-1.test.ts
+node:test + node:assert/strict. Import from "./crop-pack.ts" and "./soil-status.ts" (.ts extension, no "@/").
+The glob src/lib/field/*.test.ts picks it up. Do not edit package.json. Tests in section 3.
+
+D. EDIT the crop-pack.ts hash lock in 7 lock tests (engine hash change; this is the only edit in each):
+  src/lib/field/soil-fit-merge-s4.test.ts, apply-soil-table-s6.test.ts, cond-count-s7a.test.ts,
+  soil-cond-style-s8.test.ts, restore-apply-css.test.ts, restore-data-css.test.ts, restore-stock-css.test.ts.
+  Old crop-pack.ts sha256: f8b94da4d2d2dca3c510245568d0da8519a007c671ea0a0794cf513372118917
+  Replace it with the sha256 of your edited crop-pack.ts (sha256sum src/lib/field/crop-pack.ts). Report old and new.
+  (A dry run of this order produced 0dedaee1e89125c1f3552af1e90038501aa5222c4e0d2f6c112e7f30e722f15b; yours may differ by formatting.)
+  Do not change any other hash. soil-status.ts, conditioning.ts, soil-unit.ts and the other locked files must still match.
+
+== 2. BAND TABLE (CA, petiole at bloom; CAP_BANDS-v3 Section 3.2; from inclusive, to exclusive) ==
+El | VL     | L       | M        | H         | VH    | Unit      | Row, source            | Conf
+N  | 0-350  | 350-500 | 500-1200 | 1200-2000 | 2000+ | ppm NO3-N | T01 [U1] UC Table 1, [U2] CDFA Table 1 | HIGH
+Zn | 0-15   | 15-26   | 26+      | -         | -     | ppm       | T05 [U1]               | MED
+Mn | 0-20   | 20-25   | 25-300   | -         | 300+  | ppm       | T06 [U1]               | MED
+B  | 0-25   | 25-30   | 30-80    | -         | 80+   | ppm       | T07 [U1] (80 = UC toxic) | MED
+"-" = NOT FOUND. No band is added for it.
+CA_GRAPE_META:
+  N  HIGH "T01 UC Christensen Table 1 [U1]; CDFA FREP Table 1 [U2]"
+  Zn MED  "T05 UC Christensen Table 1 [U1]"
+  Mn MED  "T06 UC Christensen Table 1 [U1]"
+  B  MED  "T07 UC Christensen Table 1 [U1]"
+  Cu LOW  "T10 NOT FOUND: UC Table 1 says Cu is not confirmed as a problem in CA [U1]"
+Not placed (need a keyed slot, a later delta): Oregon, WineWA, Eastern, Embrapa, Chile rows; all soil rows;
+CA veraison rows T12-T14; T02-T04 (P, K, Mg are soil-first, CA has no soil bands).
+
+== 3. TESTS (cap-bands-1.test.ts; use these numbers) ==
+CB1 bands: keys of category_bands are exactly B, Mn, N, Zn.
+  N 349 VL, 350 L, 500 M, 1200 H, 2000 VH. Zn 14.9 VL, 15 L, 26 M, 5000 M.
+  Mn 20 L, 25 M, 299 M, 300 VH. B 24 VL, 25 L, 30 M, 79.9 M, 80 VH.
+  P, K, Mg, Ca, S, Fe, Cu bands are undefined. category_meta.N.source has [U1] and [U2]; B.source has T07.
+CB2 Cap 0 at VH: multiplier of classifyPublished(B 80) = 0, B 150 = 0, B 79.9 = 1, B 30 = 1,
+  Mn 300 = 0, N 2000 = 0, N 1999 = 1. capMultiplierForClass("B","Excess") = 0, ("Cu","VH") = 0.
+CB3 B/Cu null: capMultiplierForClass("B", null) = 0, ("Cu", null) = 0. Cu 0.3 (no Cu band) = 0.
+  capFactor("f","soil","","B","2026-11-01") = 0. capFactor("f","foliar","","Cu","2026-11-01") = 0.
+  Controls: ("Zn", null) = 1, ("Fe", null) = 1, capFactor("f","soil","","Fe","2026-11-01") = 1.
+CB4 confidence: category_meta.Cu.confidence = "LOW", N = "HIGH", B = "MED".
+CB5 KCl: KCL_MAX_SOIL_CL_PPM = 20. kclAllowed 0 true, 19.9 true, 20 false, 21 false, 60 false, null false, NaN false.
+(A dry run of exactly these tests on this base passed: 5 new tests, npm test 225 total, 224 pass, same 1 old failure.)
+
+== 4. ACCEPTANCE CHECKS ==
+CB-1 npm test: cap-bands-1.test.ts passes (5 tests). soil-status.test.ts passes. No test that passed at baseline fails.
+CB-2 npm run typecheck: no new errors. npm run build: succeeds.
+CB-3 git diff --stat lists only crop-pack.ts, soil-status.test.ts, cap-bands-1.test.ts and the 7 lock tests in 1D (one hash line each).
+CB-4 soil-status.ts is byte-identical to its pre-edit state (export sha256 7ffc2423...cb88a, unless R8 changed it).
+CB-5 rg "KCl|kclAllowed" src: hits only crop-pack.ts and cap-bands-1.test.ts.
+CB-6 rg "category_bands: \{\}" src: 0 hits.
+CB-7 Preview, sample field (1.82 ac), Micro band of the budget: Cu Cap shows 0 for soil and foliar.
+  B Cap is the same as baseline (sample B 30 is M; expected soil 1 lb x 1.82 ac = 1.82).
+CB-8 Preview, a field with no B reading: B Cap shows 0. Zn, Mn, Fe Caps unchanged from baseline.
+CB-9 No file under src/components, no .css, no route and no recipe file appears in the diff.
+
+== 5. MUST NOT CHANGE ==
+- UI: any component, screen, CSS, copy. Conditioning UI. Apply screen. Recipes.
+- soil-status.ts, soil-unit.ts, conditioning.ts, budget.ts, croppack-rules.json, soil-screen.tsx, soil-overview.ts.
+- Other nutrients' math. capsPerAcre. multiplier_of_max. build_equation. H stays 1.
+- Delve's hazards, left for later deltas (do not fix, do not work around):
+  1. Unit field: SoilReading.value has no unit; sample readings are 0-100 index values.
+  2. Side arg: elementView ignores _side; foliar and soil classify the same reading.
+  3. Build multiplier: the P/K branch returns 1; no build or removal multiplier.
+  4. Region: regionForZip always returns CA; the bands are attached for every region.
+- Known effect of hazard 1 (report it, do not fix it): on the sample field, N index 48 now classes as VL,
+  so soil-unit lowNutrients includes N. No screen renders that list today.
+
+== 6. REPORT BLOCK (return exactly this) ==
+DELTA CAP-BANDS-1 REPORT
+Files changed: <path: +added/-removed lines>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+Test edits with reasons: <file:line, what, why>
+crop-pack.ts hash: old f8b94da4...118917 -> new <sha256>
+CB-1..CB-9: <PASS/FAIL each, one line of evidence>
+Deviations from this order: <none, or each one with the reason>
+Published: NO

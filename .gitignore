@@ -1,0 +1,11 @@
+node_modules
+.output
+dist
+.vercel
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env
+!.env.production
+

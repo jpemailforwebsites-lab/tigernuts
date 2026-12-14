@@ -1,0 +1,89 @@
+BUILD ORDER: ONE_RAIL B4 (suggestions, no auto-advance). Spec Section 8 B4, P4, Appendix D.
+
+HARD RULES (apply to every line below; if any line conflicts, these win, so stop and report):
+H1 The rail, stages, windows and pace come from the crop pack (src/lib/field/rail.ts RailPack). Nothing grape-specific is hard-coded in the shared engine or UI. Every order that touches the rail, stages, windows, pace or budget adds a test with a non-grape pack.
+H2 The 6-stage cut (Dormant, Budbreak, Bloom, Set, Veraison, Post) applies ONLY to lasa11's grape pack. z1133 keeps 9 stages. No order touches z1133, its build chats or its source.
+H3 No calculation change beyond what ONE_RAIL_SPEC-v6 Section 8 names for this build.
+
+GATES (all must be true before this order is pasted):
+G1 Jordin's own yes on Mason's card for THIS order (ONE_RAIL B4). A yes for another order does not count.
+G2 Sequence: ONE_RAIL B3 must be in place and its report PASS. Every "before" sha below is B3's "after" sha.
+
+PROBLEM: The app should suggest a stage from pheno logs or GDD, but never move it on its own. B4 adds a pure suggestion function with all data from the pack. No screen shows it yet (the Data-page chip is in B5, per the mock).
+
+FILES TO TOUCH (only these; each a full byte-exact copy of the attached file):
+1. src/lib/field/apply-soil-table-s6.test.ts: replace with attached ONE_RAIL-B4-apply-soil-table-s6.test.ts byte-exact (+1/-1 lines).
+   before eec9c1ef3db16f2dbe1f9520705440e017028549239cb22fb8fa8a14829ef49f
+   after  e51b49cc0d92a539b40c082644daa30da5987e6b7740a502f0d528e6ed49aa86
+2. src/lib/field/budget-stage.ts: replace with attached ONE_RAIL-B4-budget-stage.ts byte-exact (+20/-3 lines).
+   before cf02f65573eab17bb5a19ff8af3ec0e2917fd3c749bfe2b807bee475cbc0477e
+   after  c8e5b7581447d3ca7fae8f974b22f64a11b1c9bb488296594f2283a1cb56265c
+3. src/lib/field/cond-count-s7a.test.ts: replace with attached ONE_RAIL-B4-cond-count-s7a.test.ts byte-exact (+1/-1 lines).
+   before 31d93c9801ad3a8046fd151de05b86bfc32f737c94bb46254de1d7e1b0f11d78
+   after  1a60da755d66bc8975f7bb8bfa82368ef2f36b89586393fc1a09001cc73c9633
+4. NEW src/lib/field/one-rail-b4.test.ts: replace with attached ONE_RAIL-B4-one-rail-b4.test.ts byte-exact (+91/-0 lines).
+   before (new file)
+   after  0936a687e78c715308c91c18fd544fc0f617e423d3fc4af90e383f97b939e576
+5. src/lib/field/rail.ts: replace with attached ONE_RAIL-B4-rail.ts byte-exact (+43/-0 lines).
+   before ea5138f75a862f0ee8b65150a43f5bedee6eac6eecebeb5cbde7c155ef9c2e45
+   after  b0f9e9ca20378ac0709348b7454fc5e40aab46597359bf32f6c8e7be5da47bfa
+6. src/lib/field/restore-apply-css.test.ts: replace with attached ONE_RAIL-B4-restore-apply-css.test.ts byte-exact (+1/-1 lines).
+   before c30c7bf0ee69e5a4e1da6ffc1a6893f108ab58ecbb8503a39661a05c0ee9a499
+   after  2d9daff4e047e6631ba655f14980965c979ae440ee2b3f873cd304b2bb4ee14b
+7. src/lib/field/restore-data-css.test.ts: replace with attached ONE_RAIL-B4-restore-data-css.test.ts byte-exact (+1/-1 lines).
+   before 24c81beb293f22f21234893a581c5fe4e473d099ed5e8b027087eef818ebde90
+   after  9425756bef20060dfb929f62b7c9b43abb2d08ebfb1a0462bb279c3affed54a5
+8. src/lib/field/restore-stock-css.test.ts: replace with attached ONE_RAIL-B4-restore-stock-css.test.ts byte-exact (+1/-1 lines).
+   before 43653deb122e1a27d84861b542f1f236471e943be5a11de54b75d9993b8daf9e
+   after  5e289b476ab11b8147e2861077ec0f09572928a6beed089fc4c3bc50848a5f19
+9. src/lib/field/soil-cond-style-s8.test.ts: replace with attached ONE_RAIL-B4-soil-cond-style-s8.test.ts byte-exact (+1/-1 lines).
+   before 4afbd07f072a14bcb284b1a0c9c31b74ad5cda64f94c348e65b721be96270829
+   after  70fa508d63f89dc0990ded02df146483cdc6208ba56b0aba70b2d5cf91b5008a
+
+WHAT THE CODE DOES:
+- rail.ts: RailPack.logStages (grape: budbreak->Budbreak, bloom->Bloom, set->Set, veraison->Veraison, harvest->Post) and RailPack.gdd per cultivar (grape: Riesling Budbreak 45, Bloom 470, Veraison 1761, Appendix D DERIVED from S7 Table 4, approximate; Pinot Gris NOT FOUND, so logs only). suggestStage(pack, input) is pure: season rollover suggests the first stage (P4.7), else the latest log ahead of the stage, else the highest GDD threshold reached; behind or equal suggests nothing; no cited threshold -> no GDD suggestion.
+- budget-stage.ts: suggestFor(doc, varietalId, today, gddReport) uses GDD only when the book counts from Apr 1 (mode apr1) and the plain (uncapped base 50 F) total, as the thresholds were fit. stage.season is now written with seasonOf(today, lat), so the rollover check matches southern-hemisphere seasons (G-SEASON, B3).
+- Re-pins: budget-stage.ts in s8, s7a, s6, restore-apply, restore-data, restore-stock (sha strings only). Spec says "No locked file" for B4; budget-stage.ts is locked, so these re-pins are the only lock edits.
+
+TESTS ADDED (NEW src/lib/field/one-rail-b4.test.ts, 6 tests):
+  - a log ahead of the stage suggests it; a log behind suggests nothing
+  - GDD suggests only with a cited cultivar threshold, only when no log is ahead
+  - a past-season stage suggests the first stage (P4.7)
+  - a pheno log and GDD never change varietal.stage
+  - a non-grape pack suggests from its own logs and thresholds   [H1]
+  - no page but Data may read a suggestion; Soil and Nutrient render no chip
+
+CHECKS (report each PASS/FAIL):
+S1 sha256 of every file under FILES TO TOUCH equals its "after" sha.
+S2 npm test: all pass except the single known water.test.ts "nominal flow counts dead vines and skips vacant and black" failure. Count = previous + 6 (242 -> 248 in the prep run; the npm script stops at the known failure because of &&).
+S3 Typecheck: npx tsc --noEmit -> 128 errors, the same set as before (116 focus.tsx, 7 field-app.tsx, 2 warn-sheet, 2 book-pages, 1 offline-ops.test), none new.
+S4 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build (NEVER npm run build). Exit 0.
+S5 SOILREC-4: soil-overview-r8, soil-fit-merge-s4, cond-count-s7a, apply-soil-table-s6, soil-sources-s5, soil-status.test, soil-unit.test all pass, and the MUST NOT CHANGE shas match.
+S6 No screen looks or behaves differently (B4 has no UI change).
+MUST NOT CHANGE:
+- These files, byte-exact (sha256), before and after this build:
+   src/lib/field/conditioning.ts 58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+   src/lib/field/soil-status.ts 7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+   src/lib/field/crop-pack.ts f8b94da4d2d2dca3c510245568d0da8519a007c671ea0a0794cf513372118917
+   src/lib/field/stock.ts 8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+   src/lib/field/sends.ts 139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+   src/lib/field/water.ts 8a697f25ec7cc03fb978fb55a0d212553ac9e890f00a86ca515e9529487d52f6
+   src/lib/field/weather.ts 791a5db3241c310b0d2fd562ab0161b28c84e253d35d165d8fde3a40696ee9a5
+   src/styles.css 2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+- Any file not listed under FILES TO TOUCH. No CSS, no routes/__root.tsx, no db/migrations, no package.json or lockfile.
+- Soil recommendations (amounts, products, bands) on the demo field, per varietal and field view (SOILREC-4).
+- z1133: not opened, not edited, not referenced.
+
+STOP RULES (stop, change nothing more, and report):
+- Any "before" sha differs from the file in the repo BEFORE you start. Do not edit a test to match.
+- Any file above looks wiped, truncated or regenerated.
+- npm test has any failure other than the known water.test.ts "nominal flow counts dead vines and skips vacant and black".
+- Typecheck count is not 128, or any error is new.
+- A SOILREC test fails or a soil recommendation changes.
+- You would need to touch a file not listed, edit a pinned sha by hand, or "fix" a value the spec marks NOT FOUND / DESIGN.
+- Never rewrite, regenerate, or recover src/styles.css or any file wholesale except by the byte-exact copies named here.
+
+Do NOT publish. Do not deploy, do not run npm run build (it runs db:migrate), do not run db:migrate.
+
+REPORT BLOCK: files changed, shas before/after, S1-S6, test count, typecheck count, build result, deviations, then the last line exactly:
+Published: NO

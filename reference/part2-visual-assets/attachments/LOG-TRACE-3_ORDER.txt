@@ -1,0 +1,94 @@
+BUILD ORDER: LOG-TRACE-3 (empty budget bar when nothing is applied; Expected tick only). Delta B0 LOG-TRACE, part 3 of 3. One delta. Do only what this order says.
+STATUS: APPROVED. Jordin, 2026-11-01 10:26 PM PST:
+  1. "Give the sample field real logged applications. Yes we need to test soil and foliar sends and how they hit they budget."
+  2. "Whenever a test changes a cap, it writes a log entry that names the test, its reading, and the cap before and after, and the entry shows up in Data logs. Yes exactly."
+  3. "Dont write a label on it, but i dont think the bar should be colored in when nothing has been applied. just have the tick mark."
+  This order implements item 3 (with item 1 data already in place).
+Spec: LOG_TRACE.txt (Delve), Jordin item 3 (supersedes L2: no label).
+Requires: LOG-TRACE-2 landed (its after shas are this order's before shas).
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Builder reference: 238 total, 237 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black").
+   (Local dry run base was 236/235; the builder runs +2 higher.)
+G2 npm run typecheck (tsc --noEmit): 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build; it runs db:migrate). ok.
+G4 Every "before" sha below matches. If one does not, STOP and report it. Do not edit to match.
+
+== FILES TO TOUCH (only these) ==
+1. EDIT src/components/field/data-landing.tsx
+   before e274fff913d31417e7346beb88cf9d22dbd6c255e121d651fdcfc6da5cd05846
+   after  1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59   attach LOG-TRACE-3.data-landing.tsx
+2. NEW  src/lib/field/budget-bar.ts
+   after  8a44b88dc3ad8e36aebeb7e6ada9294fe44f29b2e6401651f0b01941115bf33c   attach LOG-TRACE-3.budget-bar.ts
+3. NEW  src/lib/field/log-trace-3.test.ts
+   after  43af139dc26205237d3f68db782d9dc55f959dbcc89ca77331e2d61d59693a9c   attach LOG-TRACE-3.log-trace-3.test.ts
+4. PIN LINE ONLY (line 27) in restore-data-css.test.ts and restore-stock-css.test.ts: the data-landing.tsx hash from
+   LOG-TRACE-2 (your reported value; dry run e274fff9...5846) -> sha256 of YOUR edited data-landing.tsx
+   (dry run 1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59). Report old and new. Nothing else.
+
+== EXACT CHANGES ==
+A. NEW budget-bar.ts: budgetBar({applied, expected, cap, send}) -> {fillPct, sendPct, tickPct}. Same math MorphRow had,
+   except fillPct is ALWAYS Applied/Cap (clamped 0-100). Old rule was: fill = Expected/Cap when Applied and send are 0.
+B. data-landing.tsx: import budgetBar; MorphRow uses `const { fillPct, sendPct, tickPct: pacePct } = budgetBar(props);
+   const appliedPct = fillPct;` in place of its four local % lines. JSX unchanged. The snapshot number keeps its existing
+   fallback (Applied if > 0, else Expected). NO label is added (Jordin: "Dont write a label on it").
+   No CSS change: .dt-fill at width 0% is empty; the .dt-tick at Expected still renders when Expected > 0.
+
+== TESTS ADDED (behavior tests, node:test; picked up by the src/lib/field/*.test.ts glob; do not edit package.json) ==
+log-trace-3.test.ts (4 tests):
+ LT3a Applied 0 (soil Pre-bud P, 1.82 ac): fill 0, send 0, tick 25.
+ LT3b Applied 18.2 N: fill 33.333, tick 25.
+ LT3c picked send with Applied 0: fill 0, send 20, tick 25.
+ LT3d Cap 0 -> all 0; over-Cap fill clamps at 100.
+
+== ACCEPTANCE CHECKS (report PASS/FAIL each with one line of evidence) ==
+LT3-1 npm test: log-trace-3.test.ts 4/4; the two pin tests pass; only the known failure.
+LT3-2 typecheck 128; vite build ok.
+LT3-3 git diff --stat: data-landing.tsx, budget-bar.ts, log-trace-3.test.ts + two pin lines.
+LT3-4 Preview 390x844, sample field, Data > Soil (lb), logs closed: N bar filled to 33% with tick at 25%;
+      P, K, Ca, Mg, S, Zn, B bars EMPTY with only the tick; numbers unchanged (9.1, 18.2, 11.4, 4.6, 3.6, 0.9, 0.5).
+      Foliar: K filled 17.7%; others empty; Dormant has no tick (Expected 0). No label text added.
+      Reference: LOG-TRACE-3-before.png / LOG-TRACE-3-after.png.
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/styles.css                       2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/styles.shipped.css               986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts         7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/crop-pack.ts           unchanged from the value after BUILD 2 / CAP-BANDS-1 (178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a)
+  src/lib/field/soil-status.test.ts    unchanged from the value after BUILD 2 (CAP-BANDS-1); report it
+  the 7 CAP-BANDS-1 lock tests (soil-fit-merge-s4, apply-soil-table-s6, cond-count-s7a, soil-cond-style-s8,
+    restore-apply-css, restore-data-css, restore-stock-css): unchanged from BUILD 2 except the data-landing.tsx
+    pin line named in this order (if any); every crop-pack.ts pin stays 178722c0...
+  src/lib/field/budget.ts              976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts               139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts               8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts        66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/conditioning.ts        58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/soil-unit.ts           2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+  src/lib/field/soil-overview.ts       f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/croppack-rules.json    1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/components/field/soil-screen.tsx     a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  src/components/field/nutrient-screen.tsx 23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/season-panel.tsx    1a064d93d4c1ddab9e0233a0e70f79cc5d9f80840038c0f13ee051883238e4d6
+  No .css file, no route, no recipe file, no croppack data in the diff.
+
+== STOP RULES ==
+- Any "before" sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed "after": STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, or typecheck rises above 128, or the build fails: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run db:migrate.
+
+== REPORT BLOCK (return exactly this) ==
+DELTA LOG-TRACE-3 REPORT
+Files changed: <path: +added/-removed lines>
+Before shas: <each file: matched / mismatch>
+After shas: <each file: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+  (expected after: 242 total / 241 pass, i.e. baseline + 4; local dry run 240/239)
+Pin edits: <file:line old -> new, or none>
+Acceptance: <each check PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO

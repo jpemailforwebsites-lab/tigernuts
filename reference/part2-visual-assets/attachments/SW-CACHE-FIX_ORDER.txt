@@ -1,0 +1,118 @@
+BUILD ORDER: SW-CACHE-FIX (build 2 in this chat). Offline worker only. Requires RESTORE-PROC-CSS (build 1) in place.
+
+PROBLEM: phones keep showing an old build (for example the unstyled Soil page) after a new one ships.
+1. public/sw.js page loads wait only 3s for the network. On a slow connection the fetch is aborted, the old saved "/" shell is served, and because the aborted fetch is never stored, the saved shell stays old.
+2. scripts/write-shell-precache.mjs names the cache fieldview-shell-<sha>. The build has no .git, so sha falls back to a hash of package.json, which does not change between builds. The cache name never changes, so the activate step never deletes the old saved shell.
+Fix: page loads go to the network with a 30s limit, the fresh HTML is saved inside event.waitUntil, and the saved shell is used only when the fetch fails. The cache name is hashed from sha plus the shipped asset list, so every build gets a new cache and the old one is deleted on activate.
+
+FILES TO TOUCH (only these):
+1. public/sw.js: replace the page-load branch exactly (before -> after below). Result must be byte-identical to attached SW-CACHE-FIX.sw.js, sha256:
+   before 4c84fcff7d36ee1026ce957129c90177440d6ce47832cab4dc1f0bce62bf0b67
+   after  84bcf9854edde10eb7e79d9cb6d2533451b75622624a332369b8cda03ddef591
+2. scripts/write-shell-precache.mjs: add shellCacheName and use it in main (before -> after below). Result must be byte-identical to attached SW-CACHE-FIX.write-shell-precache.mjs, sha256:
+   before 8e3f03468019d7bcdb742d750d4c9d92407ad023271525ac2dad8325de385d4a
+   after  4b5281c9f8e1e1f4b44bbe05c0917646b67a538d56ca32df1758d734d1b74c23
+3. NEW src/lib/field/sw-cache-fix.test.ts: copy attached SW-CACHE-FIX.test.ts byte-exact. sha256:
+   a0c8c9ff4abe47b053961410fc3a4b6abb1052ddaa4cc091217ee1465327f953
+   It checks both file shas, that the page-load branch has no 3000ms cutoff, uses 30000, saves in event.waitUntil(freshP...), calls cachedShell only in the failure path, that shellCacheName is used in main and gives a different name for a different asset list and the same name for the same input, and that every CSS file is unchanged: styles.css, styles.shipped.css, all restore-*.css, s9-soil-style.css 003e4119..., s10-soil-tap.css f368b946..., restore-proc.css 90942dcf... (full shas in the test).
+   If any CSS lock or a "before" sha differs BEFORE you start, stop and report; do not edit the test to match.
+
+public/sw.js BEFORE (exact):
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const fresh = await network(request.url, 3000);
+        if (storable(fresh)) {
+          const buf = await fresh.clone().arrayBuffer();
+          if (buf.byteLength > 0) {
+            const type = fresh.headers.get("content-type") || "text/html; charset=utf-8";
+            await putBody(cache, request.url, type, buf);
+            await putBody(cache, "/", type, buf);
+          }
+        }
+        return fresh;
+      } catch {
+        const cached = await cachedShell(cache, request);
+        if (cached) return cached;
+        return Response.error();
+      }
+    })());
+    return;
+  }
+public/sw.js AFTER (exact):
+  if (request.mode === "navigate") {
+    // Network first with no short cutoff. A slow page load waits for the fresh HTML instead of
+    // serving an older saved shell (a 3s cutoff kept old builds on phones with weak signal).
+    // The saved shell is used only when the fetch fails (offline, or no answer in 30s).
+    const freshP = network(request.url, 30000).then(async (fresh) => {
+      if (storable(fresh)) {
+        const buf = await fresh.clone().arrayBuffer();
+        if (buf.byteLength > 0) {
+          const cache = await caches.open(CACHE);
+          const type = fresh.headers.get("content-type") || "text/html; charset=utf-8";
+          await putBody(cache, request.url, type, buf);
+          await putBody(cache, "/", type, buf);
+        }
+      }
+      return fresh;
+    });
+    event.waitUntil(freshP.catch(() => null));
+    event.respondWith(freshP.catch(async () => {
+      const cached = await cachedShell(await caches.open(CACHE), request);
+      return cached || Response.error();
+    }));
+    return;
+  }
+
+scripts/write-shell-precache.mjs BEFORE (exact; two spots, "..." = unchanged code between):
+export function stampWorker(source, { cache, routes, assets }) {
+...
+    const assets = shellAssets(dir);
+    const file = join(dir, "sw.js");
+    const next = stampWorker(readFileSync(file, "utf8"), {
+      cache: `fieldview-shell-${sha}`,
+      routes,
+      assets,
+    });
+    writeFileSync(file, next);
+    console.log(`[shell] ${file} cache fieldview-shell-${sha} routes ${routes.length} assets ${assets.length}`);
+scripts/write-shell-precache.mjs AFTER (exact):
+/** One cache name per build: the commit (or package.json hash) plus the shipped asset list. A new build gets a new name, so the worker's activate step deletes the previous build's saved shell. */
+export function shellCacheName(sha, assets) {
+  return `fieldview-shell-${createHash("sha1").update(`${sha}\n${JSON.stringify(assets)}`).digest("hex").slice(0, 12)}`;
+}
+
+export function stampWorker(source, { cache, routes, assets }) {
+...
+    const assets = shellAssets(dir);
+    const file = join(dir, "sw.js");
+    const cache = shellCacheName(sha, assets);
+    const next = stampWorker(readFileSync(file, "utf8"), {
+      cache,
+      routes,
+      assets,
+    });
+    writeFileSync(file, next);
+    console.log(`[shell] ${file} cache ${cache} routes ${routes.length} assets ${assets.length}`);
+
+BY DESIGN:
+- CSS requests still bypass the worker; asset caching, the 8000ms asset fetch, skipWaiting and clients.claim are unchanged.
+- Offline, or with no answer in 30s, the saved shell still loads, so the app still works in the field.
+- Phones running the OLD worker may show the old shell one more time; once the new worker activates (skipWaiting + claim) the old cache is deleted and later loads are fresh. Not yet confirmed on Jordin's phone.
+
+RULES:
+- Edit only what this order names. Do NOT touch any .css, any .tsx, any calc, engine, data or test file other than the new test. Do not change the existing scripts/write-shell-precache.test.mjs.
+- STOP and report instead of improvising if a "before" block or sha does not match, or a check fails.
+- Do not publish.
+
+CHECKS (report each PASS/FAIL):
+S1 shas of public/sw.js, scripts/write-shell-precache.mjs and the new test match.
+S2 npm test: all pass except the single known water.test.ts "nominal flow counts dead vines and skips vacant and black" failure. Count = previous + 4.
+S3 typecheck: 128 errors, none new.
+S4 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build, then node scripts/write-shell-precache.mjs (NEVER npm run build; it runs db:migrate). Both OK. The [shell] log line shows a 12-hex cache name. The output static/sw.js contains "network(request.url, 30000)" and "event.waitUntil(freshP", and no "network(request.url, 3000)". ".sl-proc-page{" with position:fixed is still in the client CSS and SSR inline CSS.
+S5 Preview at 390x844: the app loads; reload works; with the network blocked, reload still shows the app from the saved shell; the procedure page from build 1 still opens full screen after Begin and from the Home started-test card.
+S6 Nothing else looks different.
+
+REPORT BLOCK: files changed, shas before/after, S1-S6, deviations, then the last line exactly:
+Published: NO

@@ -1,0 +1,104 @@
+BUILD ORDER: LOG-TRACE-1 (sample field gets real logged soil and foliar sends). Delta B0 LOG-TRACE, part 1 of 3. One delta. Do only what this order says.
+STATUS: APPROVED. Jordin, 2026-11-01 10:26 PM PST:
+  1. "Give the sample field real logged applications. Yes we need to test soil and foliar sends and how they hit they budget."
+  2. "Whenever a test changes a cap, it writes a log entry that names the test, its reading, and the cap before and after, and the entry shows up in Data logs. Yes exactly."
+  3. "Dont write a label on it, but i dont think the bar should be colored in when nothing has been applied. just have the tick mark."
+  This order implements item 1.
+Spec: LOG_TRACE.txt (Delve), Section 3 L1.
+Requires: BUILD 2 (S10 + RESTORE-PROC + CAP-BANDS-1) in place. NOT LABOR-NO-VALVE (on hold).
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Builder reference: 227 total, 226 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black").
+   (Local dry run base was 225/224; the builder runs +2 higher.)
+G2 npm run typecheck (tsc --noEmit): 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build; it runs db:migrate). ok.
+G4 Every "before" sha below matches. If one does not, STOP and report it. Do not edit to match.
+
+== FILES TO TOUCH (only these) ==
+1. EDIT src/lib/field/sample.ts
+   before 70258062084f7a9365aed62fd21f0bdda9b43567fa013f34d54289b0331af0a6
+   after  d8b85a17ca86b6562beebd7a16c8532344932131fdbaf53058b6b25711b0d826
+   Attached full file: LOG-TRACE-1.sample.ts (copy byte-exact).
+2. NEW src/lib/field/log-trace-1.test.ts
+   after  f53807850619b66da0d534dd1b41c9fb42be075b1c82ce53a365771b5845b572
+   Attached full file: LOG-TRACE-1.log-trace-1.test.ts (copy byte-exact).
+No hash-locked file is touched (sample.ts is not pinned by any lock test).
+
+== EXACT CHANGES ==
+A. sample.ts imports: add
+     import { mixNutrients } from "./sends.ts";
+     import { sampleBottles } from "./stock.ts";
+   and add cleanNutrientVector to the existing "./types.ts" import.
+B. makeBlockSample() (the "Load sample field" block, property "Sample data", acresOverride 1.82), just before
+   its final `return doc;`, set:
+   - doc.fertilizers = one entry `${id}-compost`: date addDays(day,-4), product "Compost", lbNPerAcre 10,
+     varietalId "" (whole field), note "Sample data", nutrients cleanNutrientVector({ N: 10 * acres }) = { N: 18.2 }.
+     Source: the existing sample Compost entry at 10 lb N/ac (makeSample sample-fert). Spec L1 option (b).
+   - doc.sprays = one entry `${id}-kelp`: the sample Kelp extract bottle (stock.ts sampleBottles, K 1%, density 8.6)
+     sent at the Apply screen's own defaults (nutrient-screen.tsx: 50 gal spray per acre, dilution 1:200), computed
+     with mixNutrients (no hand numbers): date addDays(day,-1), time "06:00", phiDays 0, reiHours 0, varietalId "",
+     rate "1:200", volumeGal 91, nutrients { K: 17.749 } g, bottleId "sample-bottle-kelp", bottleName "Kelp extract",
+     containers 0.182, target/note "Sample data", applicator "".
+   makeSample() (fixed demo block "sample-block") is NOT changed.
+No formula changes. appliedFromDoc already sums these vectors; soilLogs/foliarLogs already list rows with a total > 0.
+
+== TESTS ADDED (behavior tests, node:test; picked up by the src/lib/field/*.test.ts glob; do not edit package.json) ==
+log-trace-1.test.ts (4 tests):
+ LT1a sample Soil Applied: N = 18.2 (10 lb N/ac x 1.82), every other element 0; fert lbNPerAcre 10; Pre-bud Left N 36.4.
+ LT1b sample Foliar Applied: K = 17.749 g = mixNutrients(kelp, 50 x acres gal, 1:200) rounded; others 0; a single
+      varietal scope still sees both whole-field sends.
+ LT1c both sends have a nutrient total > 0 (so Data > Soil logs / Foliar logs list them).
+ LT1d makeSample (fixed demo) still has no nutrients on sample-fert / sample-spray.
+
+== ACCEPTANCE CHECKS (report PASS/FAIL each with one line of evidence) ==
+LT1-1 npm test: log-trace-1.test.ts 4/4 pass; only the known water.test.ts failure.
+LT1-2 typecheck 128; vite build ok.
+LT1-3 git diff --stat: only sample.ts and log-trace-1.test.ts.
+LT1-4 Preview 390x844, Load sample field, Data:
+      Foliar (g) + Foliar logs: one row "Kelp extract · Foliar · Whole field · 17.7 g · Sample data"; K bar filled ~17.7%, K shows 17.7.
+      Soil (lb) + Soil logs: one row "Compost · Soil · Whole field · 18.2 lb · Sample data"; N shows 18.2 (was 13.7 = Expected).
+      Other elements unchanged from baseline. Reference: LOG-TRACE-1-before.png / LOG-TRACE-1-after.png.
+LT1-5 Soil screen recommendations/conditioning on the sample field unchanged (this delta touches no soil engine file).
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/styles.css                       2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/styles.shipped.css               986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts         7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/crop-pack.ts           unchanged from the value after BUILD 2 / CAP-BANDS-1 (178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a)
+  src/lib/field/soil-status.test.ts    unchanged from the value after BUILD 2 (CAP-BANDS-1); report it
+  the 7 CAP-BANDS-1 lock tests (soil-fit-merge-s4, apply-soil-table-s6, cond-count-s7a, soil-cond-style-s8,
+    restore-apply-css, restore-data-css, restore-stock-css): unchanged from BUILD 2 except the data-landing.tsx
+    pin line named in this order (if any); every crop-pack.ts pin stays 178722c0...
+  src/lib/field/budget.ts              976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts               139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts               8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts        66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/conditioning.ts        58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/soil-unit.ts           2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+  src/lib/field/soil-overview.ts       f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/croppack-rules.json    1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/components/field/soil-screen.tsx     a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  src/components/field/nutrient-screen.tsx 23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/season-panel.tsx    1a064d93d4c1ddab9e0233a0e70f79cc5d9f80840038c0f13ee051883238e4d6
+  No .css file, no route, no recipe file, no croppack data in the diff.
+
+== STOP RULES ==
+- Any "before" sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed "after": STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, or typecheck rises above 128, or the build fails: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run db:migrate.
+
+== REPORT BLOCK (return exactly this) ==
+DELTA LOG-TRACE-1 REPORT
+Files changed: <path: +added/-removed lines>
+Before shas: <each file: matched / mismatch>
+After shas: <each file: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+  (expected after: 231 total / 230 pass, i.e. baseline + 4; local dry run 229/228)
+Pin edits: <file:line old -> new, or none>
+Acceptance: <each check PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO

@@ -1,0 +1,27 @@
+ONE_RAIL-B5 v2 ADDENDUM (supersedes the gates in ONE_RAIL-B5_ORDER.txt)
+G1/G3 CLEARED: Jordin's own words (Nov 2, 2026, 7:41 AM, on the B5 v2 mock): "Go ahead and send to mason".
+G2: ONE_RAIL B1-B4 are in place and PASS. JAR-FIX A-C, COND-AGREE, JAR-PLUS, SW-CACHE-FIX and LABOR-NO-VALVE landed after B4. Keep every one of them.
+The before-shas in the order are stale. Apply the intent on top of the current code. Don't paste blindly over the current code.
+
+TARGET LOOK: the attached v2 mock (ONE_RAIL-B5-v2-mock.pdf, frames 01-08 at 390 and 09 at 360) plus NOTES.txt. v2 supersedes v1.
+
+DECISIONS (final):
+D1 The "All routes this season: soil X + foliar Y = Z" line goes under the N and B rows only.
+D2 Foliar shows in g and soil in lb. This is wording and unit labels only, with no calc change.
+D3 The "Reopen these windows?" sheet appears only when at least one window reopens. If nothing reopens, Set back applies with no sheet.
+D4 The HOLD example value in the mock is mock-only. Don't build it. Show HOLD only where the real engine gives Left = 0.
+D5 Stage on Soil Overview, the Soil Plant heading, and Apply (Nutrient) is a read-only chip ("Stage" label, then the stage name). It's a div with no tap and no chevron. It copies .scope-chip (36px; 28px on the Plant heading) and the .fk-card-head span label.
+D6 The Data suggestion card: "Looks like <Stage>", a reason taken from the engine's log kind and date, a gold "Move to <Stage>" button (44 tall) that advances the stage, and an x (44x44) for "not yet". On Data only. The surface copies .fk-card.
+D7 Window chips come from engine windowStates only. The active stage shows "Open now" (pass) or "Due now" (test). Earlier stages and log-closed windows show "Closed". Later stages show no chip. The empty stage reads "Nothing due at this stage". No invented dates.
+FIX F1: on frame 04 (Data, whole field), align the "Stage by varietal" heading with the list's left edge. Right now it sits flush with the edge.
+
+RULES: Hard rules H1-H3 in the order still apply. Nothing grape-specific is hard-coded in the shared engine or UI, there's a non-grape pack test, and z1133 is untouched. No calculation change. Reuse the existing classes and add no new colors or fonts. Text is 12 or 14 px only. Every new tap target is at least 44. No dev text in the UI.
+
+CHECKS (report each PASS/FAIL):
+K1 Files changed, with before and after shas. crop-pack.ts and every calc/engine output is unchanged, except for what the order names.
+K2 npm test: the previous count plus the new B5 tests all pass, except the known water "nominal flow counts dead vines and skips vacant and black".
+K3 tsc --noEmit gives 128.
+K4 PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build, then node scripts/write-shell-precache.mjs. Both OK. Never use npm run build.
+K5 At 390x844 and 360x780 on the sample field, frames 01-08 match the mock. There's no clipping and no horizontal scroll. The stage chip doesn't respond to taps. The suggestion card shows on Data only. Field scope shows the per-varietal list with an aligned heading (F1).
+K6 Everything else looks the same: the Sensors and Labor sheets, the Soil tabs, and the Apply tables.
+Do NOT publish. Last line of the report exactly: Published: NO

@@ -1,0 +1,103 @@
+BUILD ORDER: ONE_RAIL B1 (data model and save). Spec: ONE_RAIL_SPEC-v6 (md5 d2ebe38effc02357305ee7f36ea95cb8) Section 8 B1, P1, P8. One rail per varietal; no calc change.
+
+HARD RULES (apply to every line below; if any line conflicts, these win, so stop and report):
+H1 The rail, stages, windows and pace come from the crop pack (src/lib/field/rail.ts RailPack). Nothing grape-specific is hard-coded in the shared engine or UI. Every order that touches the rail, stages, windows, pace or budget adds a test with a non-grape pack.
+H2 The 6-stage cut (Dormant, Budbreak, Bloom, Set, Veraison, Post) applies ONLY to lasa11's grape pack. z1133 keeps 9 stages. No order touches z1133, its build chats or its source.
+H3 No calculation change beyond what ONE_RAIL_SPEC-v6 Section 8 names for this build.
+
+GATES (all must be true before this order is pasted):
+G1 Jordin's own yes on Mason's card for THIS order (ONE_RAIL B1). A yes for another order does not count.
+G2 Sequence: none (first in sequence). Requires lasa11 at sim-s9s10 HEAD 81ac9c7 (build 12 S10) in place.
+G3 Jordin's yes on Section 9b (cut grapes to 6 stages): GIVEN ("Yes, cut grapes to 6 stages."). So B1 ships the 6-stage rail and the P8.1d 9-to-6 map, not the v4 9-name rail.
+
+PROBLEM: The growth stage is one value per field per budget kind (budget-stage.ts localStorage key), so two varietals in one field cannot be at different stages, and the stage list is grape-only and hard-coded. B1 stores the stage on each varietal, in the synced field doc, on a rail that comes from a crop pack.
+
+FILES TO TOUCH (only these; each is a full byte-exact copy of the attached file):
+1. src/lib/field/apply-soil-table-s6.test.ts: replace with attached ONE_RAIL-B1-apply-soil-table-s6.test.ts byte-exact (+1/-1 lines).
+   before 3e442b8168aa0451cb01a0c71c60ea1cf726fef99913640d1a990663227630b8
+   after  3f2130c3e1f6c7c83899b869117db3e3473cfd87f2ee4f62e0e295ac2ac07b94
+2. src/lib/field/budget-stage.ts: replace with attached ONE_RAIL-B1-budget-stage.ts byte-exact (+61/-0 lines).
+   before 66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+   after  96cf1e87f361b1d982909547682eabda2ec31b43818d08aacc9143f115419173
+3. src/lib/field/cond-count-s7a.test.ts: replace with attached ONE_RAIL-B1-cond-count-s7a.test.ts byte-exact (+1/-1 lines).
+   before 51344ade9223b4ee302abf31ee0bd8874527d87d38a055386f7a09a7e683f3c4
+   after  25c2fc0e7fa48bd6859479f97d92a8828f1af3d3c26f5d6ee5bb380236438f7b
+4. NEW src/lib/field/one-rail-b1.test.ts: replace with attached ONE_RAIL-B1-one-rail-b1.test.ts byte-exact (+117/-0 lines).
+   before (new file)
+   after  1515a44d9b0351c528ff6a7c215fb390e97917d46d6abd9f18e51b16bd522dd4
+5. src/lib/field/ops.ts: replace with attached ONE_RAIL-B1-ops.ts byte-exact (+13/-1 lines).
+   before d67ef1a40322750700734853077f044c9cc8270a2fca7f00496c386d68b0dd41
+   after  0fed89c44e39bac98d6f8ed2e10a6deff53a9a125f9dfa9707a85eadd74fc0fb
+6. NEW src/lib/field/rail.ts: replace with attached ONE_RAIL-B1-rail.ts byte-exact (+102/-0 lines).
+   before (new file)
+   after  2172fa31a1524c60f96c3be1bd7e3cbc9dfeb455c3d2398700104bccbf2dae57
+7. src/lib/field/restore-apply-css.test.ts: replace with attached ONE_RAIL-B1-restore-apply-css.test.ts byte-exact (+1/-1 lines).
+   before e83516f5a43fec6dfd4f2c25936bef69303f57a8eaffc51b7692a31bdc80e60c
+   after  cc15b72707930b51410bc7753eb8a355a3aee1c3ba0b6503fe70da0ef61efcab
+8. src/lib/field/restore-data-css.test.ts: replace with attached ONE_RAIL-B1-restore-data-css.test.ts byte-exact (+1/-1 lines).
+   before 7e51014b2f2d808cfa76def496163e754a2d1af3bc16af8ade7d29d45ab00811
+   after  fb3b2663283c2677a14adfca8f01d356701faad184212b2d2d0b79260a9657b1
+9. src/lib/field/restore-stock-css.test.ts: replace with attached ONE_RAIL-B1-restore-stock-css.test.ts byte-exact (+1/-1 lines).
+   before 4f36e08e04ebbf753a6f2cb2b4b1730c535db660f92e1576764018440fbc64c9
+   after  4befd237b41c2e2a09db8981f6c015b8784af851d5febe7e7f7d598fb292c2ee
+10. src/lib/field/season.ts: replace with attached ONE_RAIL-B1-season.ts byte-exact (+12/-0 lines).
+   before bd009c9214d17023d9006e4a9372a962de0561d8010a49efb192c2bfe6da3f24
+   after  2567df46eddb2a940acbe6f5db4d00f8c1cc1d0d647f2cb2d6a30b347b05bea7
+11. src/lib/field/soil-cond-style-s8.test.ts: replace with attached ONE_RAIL-B1-soil-cond-style-s8.test.ts byte-exact (+1/-1 lines).
+   before 260072f74843bb34c8e600f7c0c6b294494ba46b65efcf695dc513c9252493cc
+   after  fabbbf1f78907262de2662ebf906ebff99b8dc5d611dfa7667f811a0222c60aa
+12. src/lib/field/types.ts: replace with attached ONE_RAIL-B1-types.ts byte-exact (+11/-1 lines).
+   before c544d1a79f97c4c747c90b89818faa3806cd8a06d42e5c5ed84c9e3cec898f01
+   after  403c92375e50d3764369703dbc6750f771b10a5ac6da8bd24e9ada26da181a58
+
+WHAT THE CODE DOES (for review; the attached files are the truth):
+- NEW rail.ts: RailPack {id, stages[{name,bbchFrom,bbchTo}], aliases}; MAX_STAGES 12; railIssue validates (1-12 stages, unique trimmed names, BBCH ascending, aliases point at real stages); registerRail throws on a bad pack; GRAPE_RAIL = Dormant, Budbreak, Bloom, Set, Veraison, Post (Appendix A BBCH, internal only) with aliases Pre-bud->Dormant, Shoot/Flush->Budbreak, Lag->Set, Harvest/Repair->Veraison (P8.1d). railForDoc(doc) is the ONE place a crop pack is picked (grape today; crop-pack keyed later).
+- types.ts: Varietal.stage?: {name, season, setAt, setBy:"user"|"migration"}; varietal.patch op gets stageMove?.
+- season.ts: normalizeVarietal keeps a well-formed stage (shape check only).
+- ops.ts: varietal.patch maps old names through the pack aliases, refuses a name not on the rail ("That stage is not on this crop's rail."), newest setAt wins (offline stale copies never move it back), a patch without a stage keeps the stored one; summary "Moved X to Y".
+- budget-stage.ts: stageOf (unset = first stage), setStage -> varietal.patch op, planStageMigration / runStageMigration (P8: the old per-field value is copied to every active varietal that has no stage; a set stage is never overwritten; the old key is removed only after every op saved; re-run is a no-op). Nothing calls these from UI yet except tests (B2 wires them).
+- Re-pins: budget-stage.ts sha changes in the 6 tests that pin it (s8, s7a, s6 per spec, PLUS restore-apply-css, restore-data-css, restore-stock-css, which the spec lock list missed). Only the pinned sha string changes in those tests.
+
+TESTS ADDED (NEW src/lib/field/one-rail-b1.test.ts, 7 tests):
+  - grape rail is the 6 stages; names come from the pack
+  - a non-grape pack (test BERRY) with a different stage list registers and maps on its own list   [H1]
+  - a pack over 12 stages is rejected
+  - every old name maps per P8.1d
+  - two varietals in one field hold different stages; unset reads as the first stage
+  - offline op round-trip keeps the stage; stale copies never move it; unknown names are refused
+  - migration copies one value to every unset varietal, never overwrites, and re-runs as a no-op
+
+CHECKS (report each PASS/FAIL):
+S1 sha256 of every file under FILES TO TOUCH equals its "after" sha.
+S2 npm test: all pass except the single known water.test.ts "nominal flow counts dead vines and skips vacant and black" failure. Count = previous + 7 (216 -> 223 in the prep run; the npm script stops at the known failure because of &&).
+S3 Typecheck: npx tsc --noEmit -> 128 errors, the same set as before (116 focus.tsx, 7 field-app.tsx, 2 warn-sheet, 2 book-pages, 1 offline-ops.test), none new.
+S4 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build (NEVER npm run build). Exit 0.
+S5 SOILREC-1: soil-overview-r8, soil-fit-merge-s4, cond-count-s7a, apply-soil-table-s6, soil-sources-s5, soil-status.test, soil-unit.test all pass, and the MUST NOT CHANGE shas match.
+S6 No screen looks or behaves differently (B1 has no UI change). Data, Soil, Apply, Nutrient exactly as build 12.
+MUST NOT CHANGE:
+- These files, byte-exact (sha256), before and after this build:
+   src/lib/field/conditioning.ts 58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+   src/lib/field/soil-status.ts 7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+   src/lib/field/crop-pack.ts f8b94da4d2d2dca3c510245568d0da8519a007c671ea0a0794cf513372118917
+   src/lib/field/stock.ts 8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+   src/lib/field/sends.ts 139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+   src/lib/field/water.ts 8a697f25ec7cc03fb978fb55a0d212553ac9e890f00a86ca515e9529487d52f6
+   src/lib/field/weather.ts 791a5db3241c310b0d2fd562ab0161b28c84e253d35d165d8fde3a40696ee9a5
+   src/styles.css 2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+- Any file not listed under FILES TO TOUCH. No CSS, no routes/__root.tsx, no db/migrations, no package.json or lockfile.
+- Soil recommendations (amounts, products, bands) on the demo field, per varietal and field view (SOILREC-1).
+- z1133: not opened, not edited, not referenced.
+
+STOP RULES (stop, change nothing more, and report):
+- Any "before" sha differs from the file in the repo BEFORE you start. Do not edit a test to match.
+- Any file above looks wiped, truncated or regenerated.
+- npm test has any failure other than the known water.test.ts "nominal flow counts dead vines and skips vacant and black".
+- Typecheck count is not 128, or any error is new.
+- A SOILREC test fails or a soil recommendation changes.
+- You would need to touch a file not listed, edit a pinned sha by hand, or "fix" a value the spec marks NOT FOUND / DESIGN.
+- Never rewrite, regenerate, or recover src/styles.css or any file wholesale except by the byte-exact copies named here.
+
+Do NOT publish. Do not deploy, do not run npm run build (it runs db:migrate), do not run db:migrate.
+
+REPORT BLOCK: files changed, shas before/after, S1-S6, test count, typecheck count, build result, deviations, then the last line exactly:
+Published: NO

@@ -1,0 +1,255 @@
+BUILD ORDER: JAR-FIX-B ("Structure looks good" only when the scope has a texture). One delta. Do only what this order says.
+STATUS: Fix B of /workspace/farm-merge/JAR_FIX.txt (md5 e97d59c7). UI copy and gating only; NOT a calc change (spec CALC VERDICT). Fix C is NOT in this order.
+Requires: JAR-FIX-A landed (A's after shas are this order's base shas).
+Single delta only. Do only what this order says. Paste-ready: the full unified diff is inline below and every touched file is attached.
+
+== ROOT CAUSE / WHY ==
+1. Overview CondOverview shows "Structure looks good" whenever the user has no conditioning notes (cond.length === 0); it never looks at texture.
+2. So a field with no jar and no lab still reads "Structure looks good". (The Conditioning tab's BroadcastList copy is already gated:
+   it only renders when conditioningPlan is unlocked, which requires facts.texture; it is not changed.)
+Rule used ("texture came from a jar or lab for this scope"): facts.texture != null, i.e. soilFacts/unitTexture found a jar or lab texture
+for the selected scope. The seeded sample lab counts as a lab (the screen already labels it "Lab").
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Expected before: 247 total, 246 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black").
+G2 npm run typecheck (tsc --noEmit): 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build). Exit 0.
+G4 Every base sha below matches. If not, STOP and report. Change nothing.
+
+== BASE SHAS (sha256, check first) ==
+  src/routes/__root.tsx                            988df716d40f00f204655cb1e657f9266806bf654da61246dbabdbcbc8724d93
+  src/styles.css                                   2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/lib/field/crop-pack.ts                       178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a
+  src/lib/field/test-log.ts                        bbda9d4ec225b1cb490219fcebefed8fa385d8f3107b8e87b15da92a1be366f0
+  src/components/field/soil-screen.tsx             a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  src/lib/field/restore-apply-css.test.ts          990e7bdf24baa50cd69df1314f0e2eed2725d3db3a8f26bfda7a06d5da252a8b
+  src/lib/field/restore-data-css.test.ts           0b9212c997a298f4d00d9cf87b9986ad180b6e051bcb205a0832fb96d2d309c7
+  src/lib/field/restore-stock-css.test.ts          d09bee89af296d0ec7efe6da10505642b108e016f25ed408234d496f793f550a
+  src/lib/field/soil-cond-style-s8.test.ts         93ea21ddd302d8c3312315514a7dd08a89d873a482e9f4f96d3bb9c49e73f4ef
+
+== FILES TO TOUCH (only these; before -> after sha256; attachment to copy verbatim) ==
+1. EDIT src/components/field/soil-screen.tsx
+   before a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+   after  15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9   attach JAR-FIX-B.soil-screen.tsx
+2. NEW  src/lib/field/jar-fix-b.test.ts
+   after  cabe729ec93100753a35a7e1f6ac25bd2349665c07b198e5e7c1f04b06a144a8   attach JAR-FIX-B.jar-fix-b.test.ts
+3. EDIT src/lib/field/restore-apply-css.test.ts
+   before 990e7bdf24baa50cd69df1314f0e2eed2725d3db3a8f26bfda7a06d5da252a8b
+   after  4dc433a2a53382e73771490c889d63787b307af4e6dfe128478103818f144e1b   attach JAR-FIX-B.restore-apply-css.test.ts
+4. EDIT src/lib/field/restore-data-css.test.ts
+   before 0b9212c997a298f4d00d9cf87b9986ad180b6e051bcb205a0832fb96d2d309c7
+   after  38ef0c963d889cff0f04b4f6c8555992d5665ae84a99669f9d29aaa51e1aade0   attach JAR-FIX-B.restore-data-css.test.ts
+5. EDIT src/lib/field/restore-stock-css.test.ts
+   before d09bee89af296d0ec7efe6da10505642b108e016f25ed408234d496f793f550a
+   after  e47fea3ca3d92d93a52db04bf547a7bca2cfecc6510d08c52c17bdf960e3bc95   attach JAR-FIX-B.restore-stock-css.test.ts
+6. EDIT src/lib/field/soil-cond-style-s8.test.ts
+   before 93ea21ddd302d8c3312315514a7dd08a89d873a482e9f4f96d3bb9c49e73f4ef
+   after  9a1ef1f009045a1d7b62dcaa6c0f9ee615abd07b01d94d5e8b376187bf2c4dba   attach JAR-FIX-B.soil-cond-style-s8.test.ts
+Apply either way: copy the attachments over the files, OR from the repo root run `patch -p1 < JAR-FIX-B.diff` (attached; also inline below). Both give the after shas.
+
+== EXACT CHANGES ==
+A. src/components/field/soil-screen.tsx, 3 edits, nothing else:
+   1. CondOverview props: add   textured: boolean;   between cond and onSection.
+   2. CondOverview body:
+        {props.cond.length === 0 ? <p className="sl-cov-good"><b>✓</b> Structure looks good</p> : props.cond.map(
+      ->
+        {props.cond.length === 0 ? (props.textured ? <p className="sl-cov-good"><b>✓</b> Structure looks good</p> : <p className="sl-cov-good">No texture yet</p>) : props.cond.map(
+      Same element and class, no tick, no new CSS.
+   3. Call site in SoilScreen:
+        <CondOverview cond={cond} onSection={setSection} />  ->  <CondOverview cond={cond} textured={facts.texture != null} onSection={setSection} />
+   BroadcastList, ConditionBlock, setupLine and the gate copy are NOT changed (the BroadcastList..LabFacts slice hash 896fba44... stays).
+B. Re-pin the soil-screen.tsx sha256 in the 4 file-hash lock tests (next section). One line each.
+
+== RE-PINNED TEST LINES (hash pins only; nothing else in these files changes) ==
+soil-screen.tsx sha256: old a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+                       new 15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9
+Replace old with new on exactly these lines (match by text):
+  src/lib/field/restore-apply-css.test.ts:10    "../../components/field/soil-screen.tsx": "<new>",
+  src/lib/field/restore-data-css.test.ts:26     "../../components/field/soil-screen.tsx": "<new>",
+  src/lib/field/restore-stock-css.test.ts:26    "../../components/field/soil-screen.tsx": "<new>",
+  src/lib/field/soil-cond-style-s8.test.ts:11   "../../components/field/soil-screen.tsx": "<new>",
+The spec said "soil-screen.tsx (fix B): no hash pin found". That is wrong: these 4 pin the whole file (rg a3a4ac75 src).
+The slice pins (BroadcastList..LabFacts 896fba44..., CondNotes..BroadcastList) are untouched and still pass.
+After: rg a3a4ac75 src = 0 hits; rg 15c54cdb src = 4 hits.
+
+== NEW TEST ==
+NEW src/lib/field/jar-fix-b.test.ts (1 test):
+  "JAR-FIX-B: overview says Structure looks good only when this scope has a texture"
+  Source check: the CondOverview slice holds the gated ternary exactly once; the call site passes textured={facts.texture != null} once;
+  "Structure looks good" appears exactly 2 times in soil-screen.tsx (overview + BroadcastList).
+  Behavior: makeSample() with an empty soil book -> soilFacts(...).texture === null (so the overview reads "No texture yet");
+  with a Whole field jar 100/0/0 -> texture.source "jar".
+
+== FULL UNIFIED DIFF (JAR-FIX-B.diff, apply verbatim with patch -p1) ==
+diff -ruN a/src/components/field/soil-screen.tsx b/src/components/field/soil-screen.tsx
+--- a/src/components/field/soil-screen.tsx	2026-11-02 00:01:30.523823166 -0700
++++ b/src/components/field/soil-screen.tsx	2026-11-02 01:30:36.147725035 -0700
+@@ -374,7 +374,7 @@
+                 ))}
+               </div>
+             </article>
+-            {fitOn || cond.length ? <CondOverview cond={cond} onSection={setSection} /> : null}
++            {fitOn || cond.length ? <CondOverview cond={cond} textured={facts.texture != null} onSection={setSection} /> : null}
+             <div className="sl-build">
+               <h3>Build</h3>
+               <span>tests · conditioning</span>
+@@ -593,6 +593,7 @@
+ 
+ function CondOverview(props: {
+   cond: ReturnType<typeof condItems>;
++  textured: boolean;
+   onSection: (section: Section) => void;
+ }) {
+   const [src, setSrc] = useState<ReturnType<typeof sourceFor>>(null);
+@@ -612,7 +613,7 @@
+         <h2>Conditioning</h2>
+         <span>{props.cond.length} broadcast</span>
+       </header>
+-      {props.cond.length === 0 ? <p className="sl-cov-good"><b>✓</b> Structure looks good</p> : props.cond.map((note) => {
++      {props.cond.length === 0 ? (props.textured ? <p className="sl-cov-good"><b>✓</b> Structure looks good</p> : <p className="sl-cov-good">No texture yet</p>) : props.cond.map((note) => {
+         const link = sourceFor(note.title);
+         if (!link) {
+           return (
+diff -ruN a/src/lib/field/jar-fix-b.test.ts b/src/lib/field/jar-fix-b.test.ts
+--- a/src/lib/field/jar-fix-b.test.ts	1969-12-31 17:00:00.000000000 -0700
++++ b/src/lib/field/jar-fix-b.test.ts	2026-11-02 01:30:46.243350578 -0700
+@@ -0,0 +1,34 @@
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import test from "node:test";
++import { makeSample } from "./sample.ts";
++import { soilFacts } from "./soil-unit.ts";
++
++const SCREEN = new URL("../../components/field/soil-screen.tsx", import.meta.url);
++
++function stubWindow() {
++  const store = new Map<string, string>();
++  globalThis.window = {
++    localStorage: {
++      getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
++      setItem: (key: string, value: string) => { store.set(key, String(value)); },
++      removeItem: (key: string) => { store.delete(key); },
++      clear: () => { store.clear(); },
++    },
++    dispatchEvent: () => true,
++  } as unknown as Window & typeof globalThis;
++}
++
++test("JAR-FIX-B: overview says Structure looks good only when this scope has a texture", () => {
++  const screen = readFileSync(SCREEN, "utf8");
++  const overview = screen.slice(screen.indexOf("function CondOverview("), screen.indexOf("function textureLayers("));
++  assert.equal(overview.includes('{props.cond.length === 0 ? (props.textured ? <p className="sl-cov-good"><b>✓</b> Structure looks good</p> : <p className="sl-cov-good">No texture yet</p>) : props.cond.map('), true);
++  assert.equal(screen.split("<CondOverview cond={cond} textured={facts.texture != null} onSection={setSection} />").length - 1, 1);
++  assert.equal(screen.split("Structure looks good").length - 1, 2);
++  stubWindow();
++  const doc = makeSample();
++  const empty = { readings: [], tests: [], notes: [], dismissed: [], labs: [], runs: [], results: [] };
++  assert.equal(soilFacts(doc, empty, "", "2026-11-02", []).texture, null);
++  const jar = { ...empty, results: [{ id: "j", fieldId: doc.id, zoneId: "", test: "jar" as const, date: "2026-11-02", method: "Kit" as const, sand: 100, silt: 0, clay: 0, texture: "Sand" }] };
++  assert.equal(soilFacts(doc, jar, "", "2026-11-02", []).texture?.source, "jar");
++});
+diff -ruN a/src/lib/field/restore-apply-css.test.ts b/src/lib/field/restore-apply-css.test.ts
+--- a/src/lib/field/restore-apply-css.test.ts	2026-11-02 01:29:16.822667287 -0700
++++ b/src/lib/field/restore-apply-css.test.ts	2026-11-02 01:30:53.131095103 -0700
+@@ -7,7 +7,7 @@
+ const APPLY = "8b156684fa0a19768c39a6290a51f65fb37577b21538215ac0ae05a868b509b0";
+ const STYLES = "2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08";
+ const LOCKS: Record<string, string> = {
+-  "../../components/field/soil-screen.tsx": "a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd",
++  "../../components/field/soil-screen.tsx": "15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9",
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+diff -ruN a/src/lib/field/restore-data-css.test.ts b/src/lib/field/restore-data-css.test.ts
+--- a/src/lib/field/restore-data-css.test.ts	2026-11-02 01:29:16.814667584 -0700
++++ b/src/lib/field/restore-data-css.test.ts	2026-11-02 01:30:53.131095103 -0700
+@@ -23,7 +23,7 @@
+   "./units.ts": "5f64a1cb7d792ad5b27bfb227fd9816efca3197371be3beb525b8fd27356dcda",
+   "./cond-notes.ts": "30176582133869822065bf448d3391c88aa946d3cccb26687af386c8793b14cc",
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+-  "../../components/field/soil-screen.tsx": "a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd",
++  "../../components/field/soil-screen.tsx": "15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9",
+   "../../components/field/data-landing.tsx": "1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59",
+   "../../components/field/stock-screen.tsx": "e197edef2c0bc470c8ad6b18e9868389949d8d29454bc750bd4fba0fe36a7bab",
+   "../../styles.shipped.css": "986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f",
+diff -ruN a/src/lib/field/restore-stock-css.test.ts b/src/lib/field/restore-stock-css.test.ts
+--- a/src/lib/field/restore-stock-css.test.ts	2026-11-02 01:29:16.810667733 -0700
++++ b/src/lib/field/restore-stock-css.test.ts	2026-11-02 01:30:53.127095251 -0700
+@@ -23,7 +23,7 @@
+   "./units.ts": "5f64a1cb7d792ad5b27bfb227fd9816efca3197371be3beb525b8fd27356dcda",
+   "./cond-notes.ts": "30176582133869822065bf448d3391c88aa946d3cccb26687af386c8793b14cc",
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+-  "../../components/field/soil-screen.tsx": "a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd",
++  "../../components/field/soil-screen.tsx": "15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9",
+   "../../components/field/data-landing.tsx": "1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59",
+   "../../components/field/stock-screen.tsx": "e197edef2c0bc470c8ad6b18e9868389949d8d29454bc750bd4fba0fe36a7bab",
+   "../../styles.shipped.css": "986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f",
+diff -ruN a/src/lib/field/soil-cond-style-s8.test.ts b/src/lib/field/soil-cond-style-s8.test.ts
+--- a/src/lib/field/soil-cond-style-s8.test.ts	2026-11-02 01:29:16.818667436 -0700
++++ b/src/lib/field/soil-cond-style-s8.test.ts	2026-11-02 01:30:53.135094955 -0700
+@@ -8,7 +8,7 @@
+ const MARKER = "\n/* S8 SOIL-COND-STYLE */";
+ const PREFIX = "79fba1b81f1446294dec93accb5d328fedebd6270d1e0f0b8e6f09468bdc13e9";
+ const LOCKS: Record<string, string> = {
+-  "../../components/field/soil-screen.tsx": "a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd",
++  "../../components/field/soil-screen.tsx": "15c54cdb75ecead146bcefb6c71a69f35989e4a3fedfebfb0bb9b72d28db86e9",
+   "../../components/field/nutrient-screen.tsx": "23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f",
+   "./soil-status.ts": "7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a",
+   "./conditioning.ts": "58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d",
+== END DIFF ==
+
+== ACCEPTANCE CHECKS (PASS/FAIL each with evidence) ==
+JB-1 npm test: jar-fix-b.test.ts 1/1, jar-fix-a.test.ts 1/1. Expected 248 total / 247 pass, the only failure is the water test. (Local dry run 247/248.)
+JB-2 typecheck 128. vite build exit 0.
+JB-3 Diff lists only the 6 files above: soil-screen.tsx, jar-fix-b.test.ts and 4 one-line pin edits.
+JB-4 rg "a3a4ac75" src: 0 hits. rg "15c54cdb" src: 4 hits. soil-unit.ts still e2c7202b... (A's after).
+JB-5 Preview 390x844, Load sample field (fresh), Soil, Whole field, Overview Conditioning card: "✓ Structure looks good" (seeded lab texture), unchanged.
+     A field with no jar and no lab (fresh non-sample field, if the card shows): "No texture yet". No style change.
+B-AFTER Every after sha in FILES TO TOUCH matches.
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/routes/__root.tsx                            988df716d40f00f204655cb1e657f9266806bf654da61246dbabdbcbc8724d93
+  src/styles.css                                   2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/lib/field/crop-pack.ts                       178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a
+  src/lib/field/test-log.ts                        bbda9d4ec225b1cb490219fcebefed8fa385d8f3107b8e87b15da92a1be366f0
+  src/styles.shipped.css                           986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts                     7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/conditioning.ts                    58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/croppack-rules.json                1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/lib/field/budget.ts                          976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts                           139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts                           8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts                    66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/soil-overview.ts                   f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/soil-fit.ts                        8225770a43c1f443b188277ea10e022c465e1372196e0047b4727122a2ecb8d9
+  src/lib/field/soil-sources.ts                    64a3650c13db07225b59b3941e493553621fa170d1930215d650c97dfb413953
+  src/components/field/soil-procedure.tsx          21d26444b3ad8c4a989b047bcf3ee0205e5862a8ab5e7c0aef3e4867dd02018f
+  src/components/field/nutrient-screen.tsx         23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/data-landing.tsx            1e33907d741be7be84f6891cc002f3b3e4ff8be903033d95ebb7ddd1d8e67b59
+  src/components/field/field-app.tsx               3ff5242064ffa3b9d56ffeb13c089413c0b4804a20ea944e97053c273e3d6dd7
+  src/lib/field/sample.ts                          d8b85a17ca86b6562beebd7a16c8532344932131fdbaf53058b6b25711b0d826
+  src/lib/field/water.ts                           8a697f25ec7cc03fb978fb55a0d212553ac9e890f00a86ca515e9529487d52f6
+  src/lib/field/soil-unit.ts                       e2c7202b282091a1f9e17661b882142a0d5d3ca3f38f5014d971407ae6144184
+  Also unchanged: soil-unit.ts (A's after e2c7202b...), textureFromLayers and textureClass (Fix C), BroadcastList..LabFacts slice (896fba44...),
+  every other tab, all CSS (no new class), recipes, rules data.
+
+== STOP RULES ==
+- Any base sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed after: STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, typecheck is not 128, or vite build exits non-zero: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run npm run build or db:migrate.
+
+== REPORT BLOCK (return exactly this) ==
+DELTA JAR-FIX-B REPORT
+Files changed: <path: +added/-removed lines>
+Base shas: <each: matched / mismatch>
+After shas: <each: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; vite build <exit code>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; vite build <exit code>   (expected after: 247/248, 1 fail = the water test; tsc 128; vite 0)
+Acceptance: <each PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO
+
+Do not publish. Report the shas, tests, tsc and vite.

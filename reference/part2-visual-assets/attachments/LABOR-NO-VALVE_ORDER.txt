@@ -1,0 +1,62 @@
+BUILD ORDER: LABOR-NO-VALVE rev 2 (build 3 in the fresh chat, after RESTORE-PROC (1) and CAP-BANDS-1 (2); LOG-TRACE orders may land before it). One delta: a compact, phone-first Post labor sheet, with Valve shown only for Irrigation. Layout only.
+STATUS: HOLD. This is the rework after Jordin's 10:27 PM rejection ("the variatals are all single lined ... I hate wasted space"). It needs his yes before it goes to the builder. Do NOT send before that.
+
+PROBLEM: On Post labor (LaborSheet in src/components/field/labor-sheet.tsx), the varietal pills sat in a half-width column next to Valve, so they stacked one per line. The Valve picker showed on every category. At 390x844 the content was 1068px tall in a 760px sheet.
+
+FILES THIS ORDER TOUCHES (before shas = the build 2 / CAP-BANDS-1 state). LOG-TRACE does NOT touch any of these files. Its file set is sample.ts, types.ts, season.ts, ops.ts, test-log.ts (new), field-app.tsx, data-landing.tsx, season-panel.tsx and the data-landing sha line in restore-data-css / restore-stock-css tests. No test pins labor-sheet.tsx or __root.tsx shas. If LOG-TRACE ran first, these before shas should still match. If one doesn't, stop and report.
+1. src/components/field/labor-sheet.tsx: replace it with the attached LABOR-NO-VALVE.labor-sheet.tsx, byte for byte.
+   before 76bd80b2f308ad466e1bce6b6008498e143d7d151759a8ed16252c542de981be
+   after  cd02975e9a6881941659d6890dbc3b1286753be086424a804234a0ee889244b1
+2. src/routes/__root.tsx: replace it with the attached LABOR-NO-VALVE.__root.tsx, byte for byte. The only change is the wiring, done like the other restore files:
+   `import "../labor-compact.css";` + `import laborCompactInline from "../labor-compact.css?inline";` directly below the restoreProcInline import, and `+ "\n" + laborCompactInline` appended after restoreProcInline (the last term of the inline chain). NO ?url link.
+   before 988df716d40f00f204655cb1e657f9266806bf654da61246dbabdbcbc8724d93
+   after  d21aa86084b05d913122651d7843321a255a940d6809a249f94d4c50683e5537
+3. NEW src/labor-compact.css: copy LABOR-NO-VALVE.labor-compact.css byte for byte.
+   sha256 af581d3ceec79af4c70fb7f4440dbaf34fcb7305fe3ed5e7e7c8b144184d84e2
+4. NEW src/lib/field/labor-no-valve.test.ts: copy LABOR-NO-VALVE.labor-no-valve.test.ts byte for byte.
+   sha256 673260146b6123ca5fd656e9d353d91870b19e0a3133907508a097b07fda8aa5
+   Reference diff of all four: LABOR-NO-VALVE.diff.
+
+EXACT CHANGE (what the attached files do):
+- Varietals (SpecificVarietalField): the fx-pills buttons become the shared <ScopeRow label="Varietal"> + <ScopeChip> from scope-chip.tsx. This is exactly the Data scope-chip pattern (data-landing.tsx:370-378): a colored dot per varietal, solid gold when selected, chips wrap several per line. It is now full width (the fx-post-split half column is gone). "All of <field>" and "+ Specific varietal" are chips too. The custom varietal input and the VARIETAL_CHIPS list are unchanged.
+- Project: the same ScopeRow/ScopeChip, with the "Project" label inline as the first item in the row.
+- Valve: renders ONLY when category === "irrigation". It is a "Valve" label plus <ScopeRow label="Valve worked"> with Whole field / valve chips.
+- Date and Today/Yesterday share one fx-post-split row. Task description and Note sit side by side in one fx-post-split row. "Pin boxed vines" (only when boxCells) moves below them.
+- The dialog gets the extra class fx-labor-compact. labor-compact.css is scoped to it. Spacing: body gap 4px, head padding-bottom 4px, labels 4px below. Category tiles: 44px tall with icon and label in one row, and the duplicate color dot hidden (the active tile keeps its category color). No new colors, fonts or sizes; scope-chip, scope-row, styles.css and the restore files are not restyled.
+- Data unchanged: the same LaborEntry fields are saved (valveId: valve stays), the state init is unchanged, and old entries (including ones with a valve) load. pickProject still sets the valve for Irrigation projects.
+
+BY DESIGN (do not "fix"):
+- ScopeChip has no disabled prop. For read-only users the Project, Valve and varietal chips do nothing on tap (guarded by canWrite) instead of greying out. The Save buttons stay disabled as before.
+- ProjectFormSheet also uses SpecificVarietalField, so its varietals become scope chips too. That is the same improvement. Its own CSS is not compacted (no fx-labor-compact).
+- Irrigation scrolls a little (about 53px, the Task/Note row) because the Valve row adds one line. Field fits with no scroll.
+
+MUST NOT CHANGE:
+   src/lib/field/crop-pack.ts: unchanged from the value reported after BUILD 2 (CAP-BANDS-1). In the sim tree it is 0dedaee1e89125c1f3552af1e90038501aa5222c4e0d2f6c112e7f30e722f15b.
+   src/lib/field/soil-status.ts 7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+   src/styles.css 2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+   src/styles.shipped.css 986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+   src/components/field/scope-chip.tsx 745d7d2dc36bdac56998b6c782fe621f3f791cd6f3630e7c1c03f4009d59f6e1
+   every restore-*.css, s9-soil-style.css, s10-soil-tap.css; all calc/engine files (budget*, season, sends, stock, soil-*, labor.ts, labor-import.ts) and labor-panel.tsx.
+
+RULES:
+- Edit only the four files above. Never rewrite src/styles.css. No data, type, op or calc change.
+- Do not publish.
+
+CHECKS (report each PASS/FAIL):
+L1 All four after shas match. The MUST NOT CHANGE files are unchanged.
+L2 npm test: previous count + 3, all pass except the known water.test.ts "nominal flow counts dead vines and skips vacant and black" failure. (Sim on build 2: 225/224 -> 228/227.)
+L3 typecheck: 128 errors, none new.
+L4 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build (NEVER npm run build). OK, and "fx-labor-compact" is present in the client CSS AND in the SSR inline CSS string.
+L5 Phone preview at 390x844, scale 2, sample field, Data > Post labor:
+    Field (default): varietal chips wrap several per line (All of Block, Cabernet, Petite Syrah / Carignan, Petite Verdot / + Specific varietal) and look the same as the Data scope chips. There is NO Valve row ([aria-label="Valve worked"] count 0). Sheet body scrollHeight <= clientHeight (sim: 609/609, content 727 in a 760 sheet; before 946/605, content 1068).
+    Irrigation: Valve label plus one row of Whole field / Valve 1 / Valve 2 / Valve 3 chips (count 1). Body scroll <= about 60px (sim: 662/609, content 780; before 946/605, content 1068).
+    Tap Field again: the Valve row disappears. Canopy, Pest, Harvest: no Valve.
+    No horizontal scroll.
+L6 Nothing else looks different: Data page scope chips, Post project sheet layout (apart from its varietal chips), Labor panel valve split, Edit labor on an old irrigation entry with a valve (it shows that valve selected), Save & +1 / Post labor buttons.
+
+STOP: if any before sha differs, if the test count isn't +3, if tsc goes above 128, if the build fails, or if a valve shows on a non-Irrigation category. Stop and report. Do not edit tests to pass.
+
+Do NOT publish.
+
+REPORT BLOCK: files changed, shas before/after, L1-L6, deviations, then the last line exactly:
+Published: NO

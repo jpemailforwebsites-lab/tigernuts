@@ -1,0 +1,112 @@
+BUILD ORDER: ONE_RAIL B3 (one budget). CALC CHANGE. Spec Section 8 B3, Section 3 (C1-C11, G-gates, W1-W9, X1), Section 9 option (a).
+
+HARD RULES (apply to every line below; if any line conflicts, these win, so stop and report):
+H1 The rail, stages, windows and pace come from the crop pack (src/lib/field/rail.ts RailPack). Nothing grape-specific is hard-coded in the shared engine or UI. Every order that touches the rail, stages, windows, pace or budget adds a test with a non-grape pack.
+H2 The 6-stage cut (Dormant, Budbreak, Bloom, Set, Veraison, Post) applies ONLY to lasa11's grape pack. z1133 keeps 9 stages. No order touches z1133, its build chats or its source.
+H3 No calculation change beyond what ONE_RAIL_SPEC-v6 Section 8 names for this build.
+
+GATES (all must be true before this order is pasted):
+G1 Jordin's own yes on Mason's card for THIS order (ONE_RAIL B3). A yes for another order does not count.
+G2 Sequence: ONE_RAIL B2 must be in place and its report PASS. Every "before" sha below is B2's "after" sha.
+G3 CALC CHANGE approved: Jordin "Yes, build the shared budget, each variety counted on its own." = Section 3 with Section 9 option (a). Approval covers only what this order lists.
+G4 Gauge note 2: the southern-hemisphere season shift (G-SEASON) ships HERE, in B3, before any SH crop pack exists. No SH pack may be added before this build is in.
+
+PROBLEM: Soil and foliar budgets for one nutrient are separate, so the same N can be counted twice and windows (Zn before bloom, no soil K after veraison, N halves) are not enforced. B3 adds one shared row per varietal per nutrient with gates from the crop pack, and a confirm whenever an edit reopens a gate.
+
+FILES TO TOUCH (only these; each a full byte-exact copy of the attached file):
+1. src/components/field/field-app.tsx: replace with attached ONE_RAIL-B3-field-app.tsx byte-exact (+18/-2 lines).
+   before b713db4bf4d8f985050c191ad511bcfed357c2ed48d17d3ce53859592b41e50a
+   after  98ae37d54382aaa4d5bb6721c270cf51a77d9cad5a25c1a50b6a2bd4469cb7c6
+2. src/lib/field/apply-soil-table-s6.test.ts: replace with attached ONE_RAIL-B3-apply-soil-table-s6.test.ts byte-exact (+2/-2 lines).
+   before 511d7a6019e152e24ace58c8777917275ab13f0cbb0f4e5c34353e4a9acc29e1
+   after  eec9c1ef3db16f2dbe1f9520705440e017028549239cb22fb8fa8a14829ef49f
+3. src/lib/field/budget-stage.ts: replace with attached ONE_RAIL-B3-budget-stage.ts byte-exact (+39/-2 lines).
+   before 3e2788f79de2e5bf87b13bc116f0b87af24ecd08f9161b316fd0c2bfdbd5944d
+   after  cf02f65573eab17bb5a19ff8af3ec0e2917fd3c749bfe2b807bee475cbc0477e
+4. src/lib/field/budget.ts: replace with attached ONE_RAIL-B3-budget.ts byte-exact (+139/-0 lines).
+   before 3bf847b5d7cd2f5c43d316ea16432118590dceae7defded8c81030eb7b6a2903
+   after  a906372947f2ca52a6ffc8fc2b529c70c9d01a3309bff3b49b6bd32f2d9ca54d
+5. src/lib/field/cond-count-s7a.test.ts: replace with attached ONE_RAIL-B3-cond-count-s7a.test.ts byte-exact (+2/-2 lines).
+   before 1ca53f8d18dd3692ab82b3fe31896ab4fe6a3a20390082fd15c9a09512c5e73c
+   after  31d93c9801ad3a8046fd151de05b86bfc32f737c94bb46254de1d7e1b0f11d78
+6. NEW src/lib/field/one-rail-b3.test.ts: replace with attached ONE_RAIL-B3-one-rail-b3.test.ts byte-exact (+216/-0 lines).
+   before (new file)
+   after  6f84c2022f7621a5f8b5e9dc8e87733b58e2b98f1a4184d55cce5bf651f9cd62
+7. src/lib/field/rail.ts: replace with attached ONE_RAIL-B3-rail.ts byte-exact (+87/-0 lines).
+   before f25686ea10340f4a30c22ddf479a3f800e96da2c65bb8449bb4bf8c605771b5e
+   after  ea5138f75a862f0ee8b65150a43f5bedee6eac6eecebeb5cbde7c155ef9c2e45
+8. src/lib/field/restore-apply-css.test.ts: replace with attached ONE_RAIL-B3-restore-apply-css.test.ts byte-exact (+2/-2 lines).
+   before 4077fda62389ff40a67c92117d47f4315b9a92053edd3411f117aafdbd58a912
+   after  c30c7bf0ee69e5a4e1da6ffc1a6893f108ab58ecbb8503a39661a05c0ee9a499
+9. src/lib/field/restore-data-css.test.ts: replace with attached ONE_RAIL-B3-restore-data-css.test.ts byte-exact (+2/-2 lines).
+   before bea6b9a6d02c71c2af85c7b4510a733355b749defc18ce14d28bc85acc616668
+   after  24c81beb293f22f21234893a581c5fe4e473d099ed5e8b027087eef818ebde90
+10. src/lib/field/restore-stock-css.test.ts: replace with attached ONE_RAIL-B3-restore-stock-css.test.ts byte-exact (+2/-2 lines).
+   before 55f263c8d40af3a7fd8381549b0aeb2acc22ea7ecab5e9ec4872fd07faf4aa39
+   after  43653deb122e1a27d84861b542f1f236471e943be5a11de54b75d9993b8daf9e
+11. src/lib/field/soil-cond-style-s8.test.ts: replace with attached ONE_RAIL-B3-soil-cond-style-s8.test.ts byte-exact (+2/-2 lines).
+   before 858e7c1988f44df9aa7b9c2d77d49cd48ab805c9048e00dc6ed92ea0a24bfbeb
+   after  4afbd07f072a14bcb284b1a0c9c31b74ad5cda64f94c348e65b721be96270829
+
+WHAT THE CODE DOES:
+- rail.ts: RailPack.logOrder, windows (RailWindow: nutrient, routes, role, stages, closeLog, hidden BBCH, basis), foliarOff. Grape windows W1-W8 + foliarOff Post/Dormant (W9), all pack data. railIssue validates them. windowOpen / windowStates / routeOpen(pack, route, nutrient, stage, logs, date) / reopenedWindows(pack, before, after, date). X1: a pheno log closes a window, never opens one, never moves the stage.
+- budget.ts (appended; budgetRow from B2 untouched): G_PER_LB 453.6; SHARED_CAPS N 60, B 1 lb/ac (Section 3 CAP1); FOLIAR_N_LIMIT 5 (0-10 clamp); seasonOf(date, lat) (calendar year; July-June south of the equator); sharedRow (C1-C11: applied = soil lb + foliar g/453.6, Expected = pace x min(E, C), Left floored at 0, HOLD at Left 0, planned kept); allRoutesText ("All routes this season: soil X + foliar Y = Z"); routeRoom (G0: a closed route gets 0, never borrows); passFits (M8: exact compare, blocked not trimmed); foliarNLeft (M9: no foliar N meter without the clamp); boronWindowLeft (M4/M5: min of season Left, 366-day and 730-day windows); sharedApplied (Section 9a: a whole-field entry is split by acre share, not double counted; this season only).
+- budget-stage.ts: varietalLogs, routeOpenFor, reopenedByOp(doc, op, today) for pheno.upsert / pheno.delete / varietal.patch (stage set back).
+- field-app.tsx (Gauge note 1): the single commit chokepoint asks reopenedByOp first; if any gate would reopen, a Confirm "Reopen these windows?" names them ("This reopens: Zinc spray before bloom, ...") and the op saves only on "Reopen". Covers setting a stage back and deleting or editing a log.
+- W1 Zn window (hidden BBCH 53-57) is labeled DESIGN in the pack (Gauge note 3). Do not change its basis.
+- WIRING: sharedRow is engine + tests in B3. The screens keep the B2 per-route rows until B5 shows "All routes" and HOLD (U8) per the approved mock.
+- Re-pins: budget.ts and budget-stage.ts in s8, s7a, s6, restore-apply, restore-data, restore-stock (sha strings only).
+
+NOT IN THIS ORDER (spec B3 items that need inputs the app does not have; a follow-up order after Jordin/Gauge supply them): M1 water B and petiole B 70 stop, M2 Solubor 2.00 / 491.31 ppm, M3 Solubor 5 lb/yr, M4 SOIL W GUARD and the "2 lb once" offer, M6 CAP2, M7 CAP3, M10 CAP7 per-limit, M11 CAP10, M12 CAP12, M13 CAP11, pre-plant B / hot-water B, Cu pass conditions, G-Zn CAP8 product limits, KCl Cl gate (only if Jordin approves). Annual E (C2) has no source in the code: sharedRow takes E as input and shows Expected "–" until an E source is approved.
+
+TESTS ADDED (NEW src/lib/field/one-rail-b3.test.ts, 14 tests):
+  - CAP1: soil X + foliar Y = Z of 60 lb N/ac, 453.6 g/lb, every route 1:1
+  - HOLD at Left 0; Left never below 0; planned amounts are kept
+  - C4: Expected = pace x min(E, C); Cap "-" gives pace x E
+  - C7a: Budbreak (pace 0) still has room for Zn, first-half N and soil K
+  - G-WIN: each window opens in its stage and hard-closes at the stage edge
+  - X1: logs close windows (bloom log closes W1/W4/W6; set log closes W2/W3; veraison log closes W5/W7), never open them, never move the stage; a log behind the stage opens nothing
+  - G0 and G-OFF: a closed route gets 0 and never borrows; foliar off in Post and Dormant except the B pass
+  - Section 9a: whole-field entry split by acre share, not double counted; season-only
+  - G-SEASON: calendar year, and July 1 to June 30 south of the equator   [Gauge note 2]
+  - M4/M5: B Left is the smallest of season Left, the 366-day and 730-day windows
+  - M8 and M9: a pass fits Left exactly or is blocked, never trimmed; no foliar N without the clamp
+  - Gauge note 1: setting a stage back, or deleting or editing a log, names the reopened gates
+  - Gauge note 3: the Zn window W1 sits on hidden BBCH 53-57 and stays DESIGN
+  - a non-grape pack with a different stage list gates and budgets on its own data   [H1]
+
+CHECKS (report each PASS/FAIL):
+S1 sha256 of every file under FILES TO TOUCH equals its "after" sha.
+S2 npm test: all pass except the single known water.test.ts "nominal flow counts dead vines and skips vacant and black" failure. Count = previous + 14 (228 -> 242 in the prep run; the npm script stops at the known failure because of &&).
+S3 Typecheck: npx tsc --noEmit -> 128 errors, the same set as before (116 focus.tsx, 7 field-app.tsx, 2 warn-sheet, 2 book-pages, 1 offline-ops.test), none new.
+S4 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build (NEVER npm run build). Exit 0.
+S5 SOILREC-3: soil-overview-r8, soil-fit-merge-s4, cond-count-s7a, apply-soil-table-s6, soil-sources-s5, soil-status.test, soil-unit.test all pass, and the MUST NOT CHANGE shas match.
+S6 Preview 390x844, sample field, Data scoped to a varietal at Bloom: tap Budbreak -> a "Reopen these windows?" sheet names the windows; Cancel leaves Bloom; Reopen sets Budbreak. Delete a bloom pheno log -> same sheet. Advancing forward never asks.
+S7 Every budget row on Nutrient/Apply shows the same numbers as after B2 (sharedRow is not wired to a screen in B3).
+MUST NOT CHANGE:
+- These files, byte-exact (sha256), before and after this build:
+   src/lib/field/conditioning.ts 58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+   src/lib/field/soil-status.ts 7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+   src/lib/field/crop-pack.ts f8b94da4d2d2dca3c510245568d0da8519a007c671ea0a0794cf513372118917
+   src/lib/field/stock.ts 8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+   src/lib/field/sends.ts 139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+   src/lib/field/water.ts 8a697f25ec7cc03fb978fb55a0d212553ac9e890f00a86ca515e9529487d52f6
+   src/lib/field/weather.ts 791a5db3241c310b0d2fd562ab0161b28c84e253d35d165d8fde3a40696ee9a5
+   src/styles.css 2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+- Any file not listed under FILES TO TOUCH. No CSS, no routes/__root.tsx, no db/migrations, no package.json or lockfile.
+- Soil recommendations (amounts, products, bands) on the demo field, per varietal and field view (SOILREC-3).
+- z1133: not opened, not edited, not referenced.
+
+STOP RULES (stop, change nothing more, and report):
+- Any "before" sha differs from the file in the repo BEFORE you start. Do not edit a test to match.
+- Any file above looks wiped, truncated or regenerated.
+- npm test has any failure other than the known water.test.ts "nominal flow counts dead vines and skips vacant and black".
+- Typecheck count is not 128, or any error is new.
+- A SOILREC test fails or a soil recommendation changes.
+- You would need to touch a file not listed, edit a pinned sha by hand, or "fix" a value the spec marks NOT FOUND / DESIGN.
+- Never rewrite, regenerate, or recover src/styles.css or any file wholesale except by the byte-exact copies named here.
+
+Do NOT publish. Do not deploy, do not run npm run build (it runs db:migrate), do not run db:migrate.
+
+REPORT BLOCK: files changed, shas before/after, S1-S7, test count, typecheck count, build result, deviations, then the last line exactly:
+Published: NO

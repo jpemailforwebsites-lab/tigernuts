@@ -1,0 +1,139 @@
+BUILD ORDER: LOG-TRACE-2 (every reading that feeds the Cap writes a field log (soil.upsert test-<readingId>)). Delta B0 LOG-TRACE, part 2 of 3. One delta. Do only what this order says.
+STATUS: APPROVED. Jordin, 2026-11-01 10:26 PM PST:
+  1. "Give the sample field real logged applications. Yes we need to test soil and foliar sends and how they hit they budget."
+  2. "Whenever a test changes a cap, it writes a log entry that names the test, its reading, and the cap before and after, and the entry shows up in Data logs. Yes exactly."
+  3. "Dont write a label on it, but i dont think the bar should be colored in when nothing has been applied. just have the tick mark."
+  This order implements item 2 (with item 1 data already in place).
+Spec: LOG_TRACE.txt (Delve), Section 3 L4.
+Requires: LOG-TRACE-1 landed (its after shas are this order's before shas).
+
+== GATES (record BEFORE you edit; report your own numbers) ==
+G1 npm test. Builder reference: 231 total, 230 pass, 1 fail (water.test.ts "nominal flow counts dead vines and skips vacant and black").
+   (Local dry run base was 229/228; the builder runs +2 higher.)
+G2 npm run typecheck (tsc --noEmit): 128 errors.
+G3 Build ONLY with: PATH=node_modules/.bin:$PATH node scripts/with-app-env.mjs vite build   (NEVER npm run build; it runs db:migrate). ok.
+G4 Every "before" sha below matches. If one does not, STOP and report it. Do not edit to match.
+
+== FILES TO TOUCH (only these) ==
+1. EDIT src/lib/field/types.ts
+   before c544d1a79f97c4c747c90b89818faa3806cd8a06d42e5c5ed84c9e3cec898f01
+   after  bd9fd475c51a2191dd7548134bc0db738f3231d39891bf694aa73d80f473c154   attach LOG-TRACE-2.types.ts
+2. EDIT src/lib/field/season.ts
+   before bd009c9214d17023d9006e4a9372a962de0561d8010a49efb192c2bfe6da3f24
+   after  4490fabac76cbabd4dc19cd1bddf23d20882eaf39799273cd99cfc283a836bef   attach LOG-TRACE-2.season.ts
+3. EDIT src/lib/field/ops.ts
+   before d67ef1a40322750700734853077f044c9cc8270a2fca7f00496c386d68b0dd41
+   after  597996b8ec0cead94577806da9351bfd48061d0359843130f535a3d5340eeffb   attach LOG-TRACE-2.ops.ts
+4. NEW  src/lib/field/test-log.ts
+   after  bcb432f69cc14b38d8270fa7ccd9233d0f81d5b20ad8194f871d613ce1d35092   attach LOG-TRACE-2.test-log.ts
+5. EDIT src/components/field/field-app.tsx
+   before 0902465ba63999668fff547ae8bc8e35a3086a9fc5e6ef02e5c03aba55b55b33
+   after  3ff5242064ffa3b9d56ffeb13c089413c0b4804a20ea944e97053c273e3d6dd7   attach LOG-TRACE-2.field-app.tsx
+6. EDIT src/components/field/data-landing.tsx
+   before 8028948b6fa4ec1bc53b0cafa75f011b857602b0fee53a9bd14fc8460c7ef427
+   after  e274fff913d31417e7346beb88cf9d22dbd6c255e121d651fdcfc6da5cd05846   attach LOG-TRACE-2.data-landing.tsx
+7. NEW  src/lib/field/log-trace-2.test.ts
+   after  bc554ac261587239406978732981f4aa60aed519955c7d5ce33f97c49c73507e   attach LOG-TRACE-2.log-trace-2.test.ts
+8. PIN LINE ONLY in src/lib/field/restore-data-css.test.ts and src/lib/field/restore-stock-css.test.ts (line 27 each):
+   "../../components/field/data-landing.tsx": "8028948b6fa4ec1bc53b0cafa75f011b857602b0fee53a9bd14fc8460c7ef427"
+   -> replace the hash with the sha256 of YOUR edited data-landing.tsx (sha256sum src/components/field/data-landing.tsx;
+   dry run: e274fff913d31417e7346beb88cf9d22dbd6c255e121d651fdcfc6da5cd05846). Report old and new. Change nothing else in
+   those two files; their crop-pack.ts pin stays 178722c0... (the BUILD 2 value). Do not replace these two files wholesale;
+   they are not attached because your BUILD 2 copies differ from the dry-run copies.
+
+== EXACT CHANGES ==
+A. types.ts: SoilEntry gains optional testId, test, method, element (NutrientKey), value, route ("soil"|"foliar"),
+   capBefore, capAfter (Delve L4 data shape, verbatim). NUTRIENT_KEYS becomes exported (no other change).
+B. season.ts: new private soilTestFields(raw) keeps the well-formed optional fields only when testId is a non-empty
+   string; cleanSoil and normalizeSoils spread it. Plain samples are byte-for-byte as before.
+C. ops.ts summarizeOp "soil.upsert": if entry.testId -> "Logged test <element> · cap x<before> to x<after>"; else unchanged.
+D. NEW test-log.ts (pure, crop-neutral: the crop pack is a parameter, no grape values):
+   testLogId(readingId) = "test-" + id; testLogEntries(doc, book, today, pack): SoilEntry[] for every reading on
+   doc.id that feeds the Cap (element set, status not suggested/skipped) with no "test-<id>" row, or whose logged
+   value differs (acceptSuggestion rewrite -> upsert same id). capBefore = Cap multiplier with that reading removed,
+   capAfter = with it, both by the same steps as capFactor (elementView -> classifyPublished -> capMultiplierForClass),
+   rounded to 0.01. kind "petiole"/route "foliar" for the plant side, "soil"/"soil" for the soil side; date = reading
+   date or today if blank; varietalId = reading.zoneId only if it is a live varietal; lab ""; note "cap x<b> to x<a>".
+E. field-app.tsx: imports listenSoil, readBook (soil-status), GRAPE_PACK (crop-pack, the same pack capFactor uses),
+   testLogEntries. Below the existing seedSample effect: a soilTick state bumped by listenSoil, and an effect on
+   [doc?.id, doc?.version, today, soilTick] that applies one soil.upsert per entry through book.applyLocal (silent,
+   idempotent; no notices). Covers addReading, nitrate meter, AI photo, acceptSuggestion and seedSample without
+   touching soil-status.ts or soil-screen.tsx.
+F. data-landing.tsx: SendLog gets optional test {value, method}; new testLogs(doc, varietalId, kind) lists doc.soils rows
+   with testId (title "Test: <test> <element>", line "<date> · Test · <varietal> · cap x<b> to x<a>", total 0, no
+   nutrients); foliarLogs adds petiole test rows, soilLogs adds soil test rows (send rows keep the total > 0 filter);
+   the map callbacks are typed ": SendLog"; the send footer counts sends only (sendCount); tapping a test row opens the
+   existing read-only log sheet with "Reading · <value> · <method>" and "Cap · x<b> to x<a>" instead of the nutrient list.
+   Test rows carry no nutrients, so Applied and the bars do not move.
+
+== TESTS ADDED (behavior tests, node:test; picked up by the src/lib/field/*.test.ts glob; do not edit package.json) ==
+log-trace-2.test.ts (7 tests; in-memory window/localStorage stub, real soil-status functions):
+ LT2a addReading -> one soil.upsert id "test-<readingId>" with testId, test, method, element, value, kind/route, cap x1 to x1, summary text.
+ LT2b a second run writes no duplicate; plant side logs as petiole/foliar.
+ LT2c a suggested (locked-lab) reading is not logged; after acceptSuggestion it is, with the rewritten value.
+ LT2d a changed value upserts the same id (no second row).
+ LT2e stub pack with a K Excess band: capBefore 1, capAfter 0, note "cap x1 to x0".
+ LT2f fields survive applyOp + JSON + normalizeDoc; a plain soil sample is unchanged.
+ LT2g sample field: every seeded cap-feeding reading gets one log, soil side Soil, plant side Foliar; no new sends; rerun writes 0.
+
+== ACCEPTANCE CHECKS (report PASS/FAIL each with one line of evidence) ==
+LT2-1 npm test: log-trace-2.test.ts 7/7; restore-data-css and restore-stock-css pass with your new pin; only the known failure.
+LT2-2 typecheck 128; vite build ok.
+LT2-3 git diff --stat: only the 7 files above + the two pin lines.
+LT2-4 rg "test-log" src: field-app.tsx and log-trace-2.test.ts only. rg "GRAPE|grape" src/lib/field/test-log.ts: 0 hits.
+LT2-5 Preview 390x844, Load sample field, Data:
+      Foliar logs: Kelp extract + Test rows bloom-petiole Fe, B ("cap x0 to x1"), Zn, N, Mn.
+      Soil logs: "Test: theory Cu ... cap x0 to x0", Compost 18.2 lb, Test kit S, lab Mg/Ca/K/P (cap x1 to x1).
+      Tap a test row: sheet shows "Reading · 45 · Theory" and "Cap · x0 to x0". Bars/numbers identical to LOG-TRACE-1.
+      Reference: LOG-TRACE-2-before.png / LOG-TRACE-2-after.png.
+LT2-6 Applied, Expected, Cap and Left on every row unchanged from LOG-TRACE-1 (test logs carry no nutrients).
+
+== MUST NOT CHANGE (sha256 must match before AND after) ==
+  src/styles.css                       2788000d03e9105c493cc07b30a42b0757a56e4243307eec18f3058613ca3b08
+  src/styles.shipped.css               986b58fc80faab79317c3166650464d4e7394da2b0ba4b6c9d81adf4c28e861f
+  src/lib/field/soil-status.ts         7ffc242312d04015b726d11b573fb7baf3379d4968d3a26ee18c91bde4fcb88a
+  src/lib/field/crop-pack.ts           unchanged from the value after BUILD 2 / CAP-BANDS-1 (178722c0b2fa58bf3caffe098dca9a3922ce062672a18525e17d662c89404d3a)
+  src/lib/field/soil-status.test.ts    unchanged from the value after BUILD 2 (CAP-BANDS-1); report it
+  the 7 CAP-BANDS-1 lock tests (soil-fit-merge-s4, apply-soil-table-s6, cond-count-s7a, soil-cond-style-s8,
+    restore-apply-css, restore-data-css, restore-stock-css): unchanged from BUILD 2 except the data-landing.tsx
+    pin line named in this order (if any); every crop-pack.ts pin stays 178722c0...
+  src/lib/field/budget.ts              976250b3a9ef2a2e66a2a69c8090fc9829541cef72578295f19811509d31f10d
+  src/lib/field/sends.ts               139ee17cb3480bf7bf2d805f3320978d00c551bcf31152f188e279bf23a7efbc
+  src/lib/field/stock.ts               8311b72382bd1b6ebc97cfac65c3be65c444aad821a75aef89f037bcf7f59651
+  src/lib/field/budget-stage.ts        66737fdc37977fcee5537e05812be535a8dd83bc03231cb5c437e5cf138fcf55
+  src/lib/field/conditioning.ts        58fbc190f95fe0895bdb1d1282757b50145a28c25fec7e5997e5e663b9c7f10d
+  src/lib/field/soil-unit.ts           2fb5703cf4a7f0d4428a0f7ff8ce753b06d00ff8f441ea3668b4b43c3b0194e4
+  src/lib/field/soil-overview.ts       f3d99984e83927f6e292f050360354046be40a5a812a33b7c63186fa03791e3b
+  src/lib/field/croppack-rules.json    1d09cfe44b1e2095f8feed79c252d6f6235129d5bb9032b0e506205a3588eae0
+  src/components/field/soil-screen.tsx     a3a4ac75590c8a6898b492a9e30801e4bc8171763218407e0a15bed47bfe81bd
+  src/components/field/nutrient-screen.tsx 23ace0ee50124f7963c259de66e0b6e055ec78f9638c07c2c36f23c559281a4f
+  src/components/field/season-panel.tsx    1a064d93d4c1ddab9e0233a0e70f79cc5d9f80840038c0f13ee051883238e4d6
+  No .css file, no route, no recipe file, no croppack data in the diff.
+
+== STOP RULES ==
+- Any "before" sha or MUST-NOT-CHANGE sha differs at start: STOP, report, change nothing.
+- An attached file's sha after copy differs from the listed "after": STOP and report (do not hand-edit it).
+- A test that passed at G1 fails after, or typecheck rises above 128, or the build fails: STOP and report. Do not edit any other test to make it pass.
+- Never rewrite or regenerate src/styles.css. Touch only the files listed.
+- Do NOT publish. Do not deploy. Do not run db:migrate.
+
+== KNOWN / BY DESIGN ==
+- Delve's rule is used: every reading that feeds the Cap is logged, also when before = after (Jordin's "cap before and
+  after" is still recorded). Delve: logging only on a change would hide the tests that drove a later band.
+- Not in this order (later delta if wanted): C6 skip / C7 lab "back" logs (lab-<field>-<zone>-back), and
+  "tap a test row opens the soil test" (DataLanding has no navigation prop to the Soil tab today). The row opens the
+  read-only log sheet instead.
+
+== REPORT BLOCK (return exactly this) ==
+DELTA LOG-TRACE-2 REPORT
+Files changed: <path: +added/-removed lines>
+Before shas: <each file: matched / mismatch>
+After shas: <each file: sha256>
+Baseline: npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+After:    npm test <pass>/<total> (<fail> fail: names); typecheck <errors>; build <ok/fail>
+  (expected after: 238 total / 237 pass, i.e. baseline + 7; local dry run 236/235)
+Pin edits: <file:line old -> new, or none>
+Acceptance: <each check PASS/FAIL + evidence>
+MUST-NOT-CHANGE: <all match / list>
+Deviations from this order: <none, or each with reason>
+Published: NO
